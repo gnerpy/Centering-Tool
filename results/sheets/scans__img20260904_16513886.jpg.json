@@ -1,0 +1,59 @@
+{
+ "sheet": "img20260904_16513886.jpg",
+ "source": "scans",
+ "updated": "2026-11-07T23:31:47",
+ "dismissed": false,
+ "cardCount": 1,
+ "completeCount": 1,
+ "cards": [
+  {
+   "index": 0,
+   "complete": true,
+   "confirmed": true,
+   "confirmedAt": "2026-11-07T23:31:47",
+   "touched": true,
+   "quarterTurns": 1,
+   "skewDeg": -0.248,
+   "cropSize": [
+    1704,
+    2409
+   ],
+   "pxPerMm": 23.622,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 45.789971837158205,
+    "or": 1545.1920166015625,
+    "ot": 162.0263671875,
+    "ob": 2246.01,
+    "il": 115.83377075195312,
+    "ir": 1492.3592808203125,
+    "it": 225.20242309570312,
+    "ib": 2183.8288784375,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": true
+    }
+   },
+   "kind": "full-art",
+   "readout": {
+    "card": 1,
+    "label": "Card 1",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "57.0/43.0",
+    "tb": "50.4/49.6",
+    "leftMm": 2.965,
+    "rightMm": 2.237,
+    "topMm": 2.674,
+    "bottomMm": 2.632,
+    "worst": 57,
+    "ceiling": 9,
+    "confirmed": true,
+    "flags": "full-art-frame; no-print-frame-found"
+   }
+  }
+ ]
+}

@@ -19,3 +19,6 @@ __pycache__/
 !results/*.csv
 !results/*.json
 !results/*.jsonl
+
+# Inbox and Library thumbnails -- rebuilt on demand.
+.thumbs/

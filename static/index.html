@@ -124,16 +124,60 @@ kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1px solid var(--
 .modal{background:var(--surface);border:1px solid var(--rule);padding:20px;
   width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .modal h2{font-size:15px;margin:0}
-.drop{border:1px dashed var(--rule);padding:28px 14px;text-align:center;
-  color:var(--ink3);font-size:13px;cursor:pointer}
-.drop.over{border-color:var(--tb);color:var(--ink)}
-.drop .link{color:var(--tb);text-decoration:underline;text-underline-offset:2px}
-.pickedList{list-style:none;margin:0;padding:0;max-height:180px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:4px}
-.pickedList li{display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font-size:12px;padding:5px 7px;background:var(--surface2)}
-.pickedList button{padding:1px 7px;font-size:11px;border:none;background:none;color:var(--ink3)}
-.pickedList button:hover{color:var(--bad)}
+.callout.done{border-left-color:var(--ok);background:var(--ok-bg);display:flex;align-items:center;
+  gap:12px;flex-wrap:wrap}
+.callout.done a{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:600;color:var(--ink2)}
+
+/* -- header nav ------------------------------------------------------------ */
+.brand{color:inherit;text-decoration:none}
+nav.tabs{display:flex;gap:2px}
+nav.tabs a{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:.03em;
+  color:var(--ink2);text-decoration:none;padding:5px 10px;border-bottom:2px solid transparent}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a.on{color:var(--ink);border-bottom-color:var(--lr)}
+.crumb{display:flex;align-items:center;gap:10px;min-width:0}
+.crumb a{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:600;color:var(--ink2);text-decoration:none}
+.crumb a:hover{color:var(--ink)}
+.crumb .mono{font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32ch}
+
+/* -- Home, Scan, Library --------------------------------------------------- */
+.view{overflow-y:auto;padding:28px 18px 48px;min-height:0}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.pageHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.pageHead h2{font-size:20px;margin:0;letter-spacing:-.01em}
+.pageHead .grow{flex:1}
+.bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.big{display:flex;flex-direction:column;gap:8px;padding:26px 24px;min-height:190px;
+  background:var(--surface);border:1px solid var(--rule);color:inherit;text-decoration:none;
+  cursor:pointer;text-align:left;font-family:inherit;font-weight:400;letter-spacing:0;font-size:15px}
+.big:hover{border-color:var(--ink3)}
+.big h2,.big h3{font-size:22px;margin:0;letter-spacing:-.01em}
+.big p{margin:0;color:var(--ink2);font-size:14px;max-width:40ch}
+.big .count{margin-top:auto;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12.5px;color:var(--ink2)}
+.big.off{opacity:.55;cursor:default}
+.big.off:hover{border-color:var(--rule)}
+.big.over{border-color:var(--tb);border-style:dashed;background:var(--surface2)}
+.big .ico{width:28px;height:28px;color:var(--ink3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.sheetTile{position:relative;display:flex;flex-direction:column;background:var(--surface);
+  border:1px solid var(--rule2);color:inherit;text-decoration:none;min-width:0}
+a.sheetTile:hover{border-color:var(--ink3)}
+.sheetTile.fresh{border-color:var(--tb);box-shadow:inset 0 0 0 1px var(--tb)}
+.sheetTile .thumb{aspect-ratio:4/3;background:var(--surface2);display:flex;align-items:center;
+  justify-content:center;overflow:hidden}
+.grid.cards .sheetTile .thumb{aspect-ratio:63/88}
+.sheetTile .thumb img{max-width:100%;max-height:100%;display:block}
+.sheetTile .meta{padding:9px 10px 10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sheetTile .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheetTile .ratios{font-size:11.5px;color:var(--ink2)}
+.sheetTile .chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.sheetTile .x{position:absolute;top:6px;right:6px;padding:3px 8px;font-size:10.5px}
+@media (hover:hover){.sheetTile .x{opacity:0}.sheetTile:hover .x,.sheetTile .x:focus-visible{opacity:1}}
+.c-new{background:var(--tb-fill);color:var(--tb)}
+.emptyState{padding:28px 0;color:var(--ink3);max-width:52ch}
+.linkish{border:none;background:none;color:var(--tb);padding:0;font-weight:600;
+  text-decoration:underline;text-underline-offset:2px}
 .modal.wide{max-width:640px}
 .gradersScroll{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 .graderGroup .name{font-size:13px;font-weight:700}
@@ -157,21 +201,109 @@ kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1px solid var(--
 <body>
 <div class="app">
   <header>
-    <h1>Centering Bench</h1>
-    <select id="sheet" aria-label="Scan to measure"></select>
-    <button id="go" class="primary">Measure sheet</button>
-    <button id="again" title="Discard cached result and detect again">Re-detect</button>
-    <button id="uploadOpen">Upload photos&hellip;</button>
+    <a class="brand" href="#/"><h1>Centering Bench</h1></a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#/scan" id="navScan">Scan</a>
+      <a href="#/library" id="navLibrary">Library</a>
+    </nav>
+    <span class="crumb" id="crumb" hidden>
+      <a id="crumbBack" href="#/scan/waiting">&larr; Scan</a>
+      <span class="mono" id="crumbName"></span>
+      <button id="again" title="Discard the cached result and detect this sheet again. Your saved guides are put back afterwards; use Reset guides on a card to drop them.">Re-detect</button>
+    </span>
     <span class="spin" id="status"><span class="dot"></span><span id="statusText"></span></span>
     <span class="grow"></span>
     <span class="path mono" id="tuningNote" title=""></span>
-    <span class="path mono" id="folder"></span>
   </header>
-  <main>
+
+  <section class="view" id="vHome" hidden>
+    <div class="wrap">
+      <div class="bigs">
+        <a class="big" href="#/scan">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>
+          <h2>Scan</h2>
+          <p>Upload new scans or photos, or pick up ones you've uploaded but not measured yet.</p>
+          <span class="count" id="homeScanCount">&nbsp;</span>
+        </a>
+        <a class="big" href="#/library">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="7" height="10"/><rect x="13" y="3" width="7" height="10"/><rect x="4" y="15" width="7" height="6"/><rect x="13" y="15" width="7" height="6"/></svg>
+          <h2>Library</h2>
+          <p>Every card you've confirmed, with its centering and grade ceiling.</p>
+          <span class="count" id="homeLibCount">&nbsp;</span>
+        </a>
+      </div>
+      <p class="sub mono" id="folder"></p>
+    </div>
+  </section>
+
+  <section class="view" id="vScan" hidden>
+    <div class="wrap">
+      <div class="pageHead"><h2>What do you want to scan?</h2></div>
+      <div class="bigs">
+        <div class="big" id="dropZone" tabindex="0" role="button" aria-describedby="uploadStatus">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <h3>Choose from your gallery</h3>
+          <p>Pick scans or photos from this computer, or drag them here. They're copied into
+            <code class="mono">uploads/</code>; nothing leaves your computer.</p>
+          <span class="count" id="uploadStatus">&nbsp;</span>
+          <input type="file" id="fileInput" multiple accept="image/*,.tif,.tiff" hidden>
+        </div>
+        <a class="big" id="waitingChoice" href="#/scan/waiting">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="8" height="7"/><rect x="13" y="4" width="8" height="7"/><rect x="3" y="13" width="8" height="7"/><rect x="13" y="13" width="8" height="7"/></svg>
+          <h3>Uploaded, not scanned yet</h3>
+          <p>Look through what's waiting and pick one to measure.</p>
+          <span class="count" id="waitingCount">&nbsp;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="vWaiting" hidden>
+    <div class="wrap">
+      <div class="pageHead">
+        <h2>Not scanned yet</h2><span class="sub" id="waitingSub"></span>
+        <span class="grow"></span>
+        <button id="uploadMore">Upload more&hellip;</button>
+      </div>
+      <div class="grid" id="waitingGrid"></div>
+      <div><button class="linkish" id="toggleDismissed" hidden></button></div>
+      <div class="grid" id="dismissedGrid" hidden></div>
+    </div>
+  </section>
+
+  <section class="view" id="vLibrary" hidden>
+    <div class="wrap">
+      <div class="pageHead">
+        <h2>Library</h2><span class="sub" id="libSub"></span>
+        <span class="grow"></span>
+        <select id="libFilter" aria-label="Filter by grade ceiling">
+          <option value="all">All ceilings</option>
+          <option value="10">PSA 10</option>
+          <option value="9">PSA 9</option>
+          <option value="8">PSA 8</option>
+          <option value="7">PSA 7</option>
+          <option value="<7">Below 7</option>
+        </select>
+        <select id="libSort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="best">Best centred first</option>
+          <option value="worst">Worst centred first</option>
+        </select>
+        <button id="libExport">Export CSV</button>
+      </div>
+      <div class="grid cards" id="libGrid"></div>
+    </div>
+  </section>
+
+  <main id="vBench" hidden>
     <div class="rail" id="rail"><div class="eyebrow">No sheet loaded</div></div>
     <div class="stage" id="stage">
-      <div class="empty" id="empty">Pick a scan and press <b>Measure sheet</b>. Cards are found,
-        turned upright, straightened and measured; then you check the eight guides and confirm.</div>
+      <div class="empty" id="empty">Reading the sheet&hellip;</div>
+      <div class="callout done" hidden id="doneBanner">
+        <span id="doneText"></span>
+        <button class="primary" id="nextScan">Next scan &rarr;</button>
+        <a href="#/scan/waiting">Back to Scan</a>
+      </div>
       <div class="callout" hidden id="callout"></div>
       <div class="canvas" hidden id="canvasWrap">
         <svg id="cv" aria-label="Card with measurement guides"></svg>
@@ -242,24 +374,6 @@ kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1px solid var(--
   </main>
 </div>
 
-<div class="modalWrap" id="uploadModal" hidden>
-  <div class="modal">
-    <h2>Upload photos</h2>
-    <p class="sub">From this machine only &mdash; files are copied into <code class="mono">uploads/</code>
-      next to the scans folder. Nothing leaves your computer.</p>
-    <div class="drop" id="dropZone" tabindex="0">
-      Drag photos here, or <span class="link">choose files</span>
-      <input type="file" id="fileInput" multiple accept="image/*" hidden>
-    </div>
-    <ul class="pickedList" id="pickedList"></ul>
-    <div class="sub" id="uploadStatus"></div>
-    <div class="actions">
-      <button id="uploadGo" class="primary" disabled>Upload</button>
-      <button id="uploadCancel">Cancel</button>
-    </div>
-  </div>
-</div>
-
 <div class="modalWrap" id="gradersModal" hidden>
   <div class="modal wide">
     <h2>Front centering across graders</h2>
@@ -294,10 +408,14 @@ async function loadTuning(){
   const n=TUNING.totalRecords||0;
   if(!n){ note.textContent=''; note.title=''; return; }
   const learned=Object.keys(TUNING.insetMmByKind||{});
+  const shifts=Object.keys(TUNING.traceBiasMmByKind||{});
   note.textContent=`tuned from ${n} confirmed card${n===1?'':'s'}`;
-  note.title=learned.length
-    ? learned.map(k=>`${k}: ${TUNING.insetMmByKind[k]}mm (from ${TUNING.counts[k]} confirmed sides)`).join('\n')
-    : 'not enough confirmed cards of one kind yet to trust a tuned default';
+  const lines=[
+    ...learned.map(k=>`${k}, no trace: guides start at ${TUNING.insetMmByKind[k]}mm (from ${TUNING.counts[k]} hand-placed sides)`),
+    ...shifts.map(k=>{ const b=TUNING.traceBiasMmByKind[k];
+      return `${k}, traced: borders ${b>=0?'widened':'narrowed'} ${Math.abs(b).toFixed(2)}mm (from ${TUNING.traceCounts[k]} confirmed traced sides)`; }),
+  ];
+  note.title=lines.length?lines.join('\n'):'not enough confirmed cards of one kind yet to trust a tuned default';
 }
 
 function setStatus(text,busy){
@@ -337,7 +455,7 @@ function rotatePoint(px,py,cx,cy,deg){
   return {x:cx+dx*co-dy*s, y:cy+dx*s+dy*co};
 }
 const FLAG_TEXT={
-  'full-art-frame':'Full art. The thin printed frame at the edge was traced, but it is far less definite than an ordinary border — check all four guides before trusting the ratio.',
+  'full-art-frame':'Full art or foil border. The frame was found from the border’s texture as well as its colour, and each side was only kept if most of its length agreed on the same edge — so a side shown is usually right, and a side left unplaced is one it couldn’t confirm (art running into the border, or no printed frame at all). Still less definite than an ordinary border: glance at the inner guides with the loupe before trusting the ratio.',
   'no-print-frame-found':'No printed frame could be traced. On a full art that is expected: the frame is holo-textured and the artwork bleeds across it, so no colour rule finds it. The card is perfectly measurable by eye — the inner guides are parked about where the frame runs, so nudge them onto it with the loupe below.',
   'frame-only-partly-found':'Only part of the frame was traced. Check every dashed guide.',
   'outer-trace-may-be-a-sleeve':'The card measures oversize, so the outer guides may be sitting on a penny sleeve. Re-scan unsleeved to be sure.',
@@ -410,6 +528,13 @@ const PROVIDERS=[
   ]},
 ];
 
+// Where the tracer put each inner guide, before any learned shift: the strict
+// frame trace, else the server's looser rough read (frameGuess), else null.
+function rawTrace(c){
+  const fr=c.frame, gu=c.frameGuess, pick=k=>fr&&fr[k]!=null?fr[k]:gu&&gu[k]!=null?gu[k]:null;
+  return {l:pick('left'), r:pick('right'), t:pick('top'), b:pick('bottom')};
+}
+
 function guidesFor(c){
   const [w,h]=c.cropSize, pm=c.pxPerMm, cut=c.cut, fr=c.frame, gu=c.frameGuess;
   const g={ol:cut.left??0, or:cut.right??w, ot:cut.top??0, ob:cut.bottom??h};
@@ -426,54 +551,363 @@ function guidesFor(c){
   const fallbackMm=(TUNING.fallback && TUNING.fallback[c.kind]!=null)
     ? TUNING.fallback[c.kind] : (c.kind==='full-art'?1.3:2.4);
   let inset=(tunedMm!=null?tunedMm:fallbackMm)*pm;
+  // A traced edge is shifted by how far traces of this kind have usually
+  // been off on confirmed cards (TUNING.traceBiasMmByKind, positive = the
+  // real border is wider), so it starts nearer where you'd have put it.
+  const bias=((TUNING.traceBiasMmByKind||{})[c.kind]||0)*pm;
   if(found.length){
     const widths=found.map(k=>Math.abs(fr[k]-cut[k])).filter(v=>isFinite(v));
-    if(widths.length) inset=widths.reduce((a,b)=>a+b,0)/widths.length;
+    if(widths.length) inset=widths.reduce((a,b)=>a+b,0)/widths.length+bias;
   }
-  g.il=fr&&fr.left!=null?fr.left:gu&&gu.left!=null?gu.left:g.ol+inset;
-  g.ir=fr&&fr.right!=null?fr.right:gu&&gu.right!=null?gu.right:g.or-inset;
-  g.it=fr&&fr.top!=null?fr.top:gu&&gu.top!=null?gu.top:g.ot+inset;
-  g.ib=fr&&fr.bottom!=null?fr.bottom:gu&&gu.bottom!=null?gu.bottom:g.ob-inset;
+  const raw=rawTrace(c);
+  g.il=raw.l!=null?raw.l+bias:g.ol+inset;
+  g.ir=raw.r!=null?raw.r-bias:g.or-inset;
+  g.it=raw.t!=null?raw.t+bias:g.ot+inset;
+  g.ib=raw.b!=null?raw.b-bias:g.ob-inset;
   g.placed={l:!!(fr&&fr.left!=null),r:!!(fr&&fr.right!=null),
             t:!!(fr&&fr.top!=null),b:!!(fr&&fr.bottom!=null)};
   return g;
 }
 
-async function loadSheets(){
-  const r=await fetch('/api/sheets'); const d=await r.json();
-  $('folder').textContent=d.folder;
-  const sel=$('sheet'); sel.innerHTML='';
-  const groups={scans:'Your scans', uploads:'Uploaded photos', samples:'Samples in the repo'};
-  for(const key of ['scans','uploads','samples']){
-    const rows=d.sheets.filter(s=>s.source===key);
-    if(!rows.length) continue;
-    const og=document.createElement('optgroup'); og.label=groups[key];
-    rows.forEach(s=>{
-      const o=document.createElement('option');
-      o.value=s.path; o.textContent=`${s.name} — ${s.sizeMb} MB`;
-      og.appendChild(o);
-    });
-    sel.appendChild(og);
-  }
-  if(!sel.options.length) sel.innerHTML='<option value="">no images found</option>';
+// -- small helpers ------------------------------------------------------------
+
+const enc=encodeURIComponent;
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const baseName=p=>(p||'').split(/[\\/]/).pop();
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+async function getJSON(url,opts){ const r=await fetch(url,opts); return r.json(); }
+const postJSON=(url,body)=>getJSON(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const sheetHash=(path,i)=>`#/sheet/${enc(path)}${i!=null?'/'+i:''}`;
+
+// -- routing ------------------------------------------------------------------
+// #/              Home: Scan or Library
+// #/scan          what to scan: upload new, or pick from what's waiting
+// #/scan/waiting  uploaded but not finished, as thumbnails
+// #/sheet/<path>[/<card>]  the measuring screen, unchanged
+// #/library       every confirmed card
+
+let benchFrom='#/scan/waiting';     // where "← back" on the measuring screen goes
+let justUploaded=new Set();         // highlighted in the waiting grid after an upload
+let showDismissed=false, LIB=[], openToken=0;
+let pendingStatus='';               // a message to show after the next page switch
+
+const VIEWS={home:'vHome',scan:'vScan',waiting:'vWaiting',library:'vLibrary',bench:'vBench'};
+
+function route(){
+  const h=location.hash||'#/';
+  let name, m=null;
+  if(h==='#/'||h==='#') name='home';
+  else if(h==='#/scan') name='scan';
+  else if(h==='#/scan/waiting') name='waiting';
+  else if(h==='#/library') name='library';
+  else if((m=h.match(/^#\/sheet\/([^/]+)(?:\/(\d+))?$/))) name='bench';
+  else { location.replace('#/'); return; }
+  if(name!=='bench') flushSave();
+  for(const k in VIEWS) $(VIEWS[k]).hidden=k!==name;
+  const inLibrary=name==='library'||(name==='bench'&&benchFrom==='#/library');
+  $('navScan').classList.toggle('on',!inLibrary&&name!=='home');
+  $('navLibrary').classList.toggle('on',inLibrary);
+  $('crumb').hidden=name!=='bench';
+  if(name!=='bench') setStatus(pendingStatus,false);
+  pendingStatus='';
+  if(name==='home') renderHome();
+  else if(name==='scan') renderScanChoice();
+  else if(name==='waiting') renderWaiting();
+  else if(name==='library') renderLibrary();
+  else openSheet(decodeURIComponent(m[1]), m[2]!=null?+m[2]:null);
+}
+window.addEventListener('hashchange',route);
+
+// -- Home ---------------------------------------------------------------------
+
+function waitingSummary(d){
+  const own=d.sheets.filter(s=>s.source!=='samples');
+  const going=own.filter(s=>s.status!=='new').length;
+  const samples=d.sheets.length-own.length;
+  if(!own.length) return samples?`Nothing waiting · ${plural(samples,'sample')} to try`:'Nothing waiting';
+  return `${own.length} waiting${going?` · ${going} in progress`:''}`;
 }
 
-async function analyse(refresh){
-  sheetPath=$('sheet').value;
-  if(!sheetPath) return;
-  setBusy(refresh?'Re-detecting…':'Reading the sheet…', sheetPath);
-  $('go').disabled=$('again').disabled=true;
+async function renderHome(){
   try{
-    const r=await fetch('/api/analyse?path='+encodeURIComponent(sheetPath)+(refresh?'&refresh=1':''));
-    const d=await r.json();
-    if(d.error){ setStatus(d.error,false); return; }
-    cards=d.cards.map(c=>{ const g=guidesFor(c); return {...c, g, g0:{...g}, guideAngleDeg:0, confirmed:false}; });
-    const dpiLabel=d.sheet.dpi?`${d.sheet.dpi} dpi`:'photo, perspective-corrected';
-    setStatus(`${cards.length} card${cards.length===1?'':'s'} · ${dpiLabel}`,false);
-    $('empty').hidden=true; cur=0; rail(); show(0);
-  } catch(e){ setStatus('Could not reach the server — is it still running?',false);
-  } finally { $('go').disabled=$('again').disabled=false; }
+    const [inb,lib]=await Promise.all([getJSON('/api/inbox'),getJSON('/api/library')]);
+    $('homeScanCount').textContent=waitingSummary(inb);
+    $('homeLibCount').textContent=`${plural(lib.cards.length,'card')} confirmed`;
+    $('folder').textContent=`Reading scans from ${inb.folder}`;
+  }catch(e){ $('homeScanCount').textContent='Could not reach the server — is it still running?'; }
 }
+
+// -- Scan: what to scan -------------------------------------------------------
+
+async function renderScanChoice(){
+  $('uploadStatus').innerHTML='&nbsp;';
+  try{
+    const d=await getJSON('/api/inbox');
+    $('waitingCount').textContent=waitingSummary(d);
+    const off=!d.sheets.length;
+    $('waitingChoice').classList.toggle('off',off);
+    $('waitingChoice').setAttribute('aria-disabled',off);
+  }catch(e){ $('waitingCount').textContent='Could not reach the server'; }
+}
+$('waitingChoice').addEventListener('click',e=>{
+  if($('waitingChoice').classList.contains('off')) e.preventDefault();
+});
+
+async function uploadFiles(list){
+  const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(tiff?)$/i.test(f.name));
+  const say=t=>{ $('uploadStatus').textContent=t; setStatus(t,false); };
+  if(!files.length){ say('Those don’t look like image files.'); return; }
+  say(`Uploading ${plural(files.length,'file')}…`);
+  const form=new FormData();
+  files.forEach(f=>form.append('files',f));
+  try{
+    const d=await getJSON('/api/upload',{method:'POST',body:form});
+    if(d.error){ say(d.error); return; }
+    justUploaded=new Set(d.saved);
+    say(`Uploaded ${plural(d.saved.length,'file')}`+(d.skipped.length?` · skipped ${d.skipped.length} that weren't images`:''));
+    if(location.hash==='#/scan/waiting') renderWaiting();
+    else { pendingStatus=$('statusText').textContent; location.hash='#/scan/waiting'; }
+  }catch(e){ say('Upload failed — is the server still running?'); }
+}
+
+$('dropZone').onclick=()=>$('fileInput').click();
+$('dropZone').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('fileInput').click(); }});
+$('uploadMore').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{ uploadFiles(e.target.files); e.target.value=''; };
+$('dropZone').addEventListener('dragover',e=>{ e.preventDefault(); $('dropZone').classList.add('over'); });
+$('dropZone').addEventListener('dragleave',()=>$('dropZone').classList.remove('over'));
+$('dropZone').addEventListener('drop',e=>{
+  e.preventDefault(); $('dropZone').classList.remove('over');
+  uploadFiles(e.dataTransfer.files);
+});
+
+// -- Scan: not scanned yet ----------------------------------------------------
+
+const SOURCE_LABEL={scans:'scans folder',uploads:'uploaded',samples:'sample'};
+
+function sheetTile(s,dismissed){
+  const a=document.createElement('a');
+  a.className='sheetTile'+(s.source==='uploads'&&justUploaded.has(s.name)?' fresh':'');
+  a.href=sheetHash(s.path);
+  a.onclick=()=>{ benchFrom='#/scan/waiting'; };
+  const chip = s.source==='samples'&&s.status==='new' ? ['Sample','c-dim']
+    : s.status==='new' ? ['New','c-new']
+    : s.status==='progress' ? [`${s.confirmed} of ${s.complete} done`,'c-warn']
+    : ['Started','c-warn'];
+  a.innerHTML=`<div class="thumb"><img loading="lazy" alt="" src="/api/thumb?path=${enc(s.path)}&v=${s.mtime}"></div>
+    <div class="meta"><span class="nm" title="${esc(s.name)}">${esc(s.name)}</span>
+      <span class="sub">${esc(s.modified)} · ${s.sizeMb} MB · ${SOURCE_LABEL[s.source]||s.source}</span>
+      <span class="chips"><span class="chip ${chip[1]}">${esc(chip[0])}</span></span></div>`;
+  const x=document.createElement('button');
+  x.className='x'; x.type='button';
+  x.textContent=dismissed?'Restore':'Dismiss';
+  x.title=dismissed?'Put this back in the list':'Hide this from the list. Nothing is deleted.';
+  x.onclick=async e=>{
+    e.preventDefault(); e.stopPropagation();
+    await postJSON('/api/dismiss',{path:s.path,dismissed:!dismissed});
+    renderWaiting();
+  };
+  a.appendChild(x);
+  return a;
+}
+
+async function renderWaiting(){
+  let d;
+  try{ d=await getJSON('/api/inbox'+(showDismissed?'?dismissed=1':'')); }
+  catch(e){ $('waitingSub').textContent='Could not reach the server — is it still running?'; return; }
+  const grid=$('waitingGrid'); grid.innerHTML='';
+  $('waitingSub').textContent=d.sheets.length
+    ? `${plural(d.sheets.length,'sheet')}${d.doneCount?` · ${d.doneCount} finished and in your Library`:''}` : '';
+  if(!d.sheets.length){
+    grid.innerHTML=`<div class="emptyState">Nothing waiting. Use <b>Upload more</b> to add scans or photos.</div>`;
+  }
+  // newly uploaded first, so the files you just picked are the first thing you see
+  const fresh=s=>s.source==='uploads'&&justUploaded.has(s.name);
+  [...d.sheets].sort((a,b)=>fresh(b)-fresh(a)).forEach(s=>grid.appendChild(sheetTile(s,false)));
+  const tog=$('toggleDismissed');
+  tog.hidden=!d.dismissedCount;
+  tog.textContent=showDismissed?'Hide dismissed':`Show ${d.dismissedCount} dismissed`;
+  const dg=$('dismissedGrid'); dg.innerHTML=''; dg.hidden=!showDismissed||!d.dismissedCount;
+  if(showDismissed) d.dismissed.forEach(s=>dg.appendChild(sheetTile(s,true)));
+}
+$('toggleDismissed').onclick=()=>{ showDismissed=!showDismissed; renderWaiting(); };
+
+// -- Library ------------------------------------------------------------------
+
+async function renderLibrary(){
+  try{ LIB=(await getJSON('/api/library')).cards; }
+  catch(e){ $('libSub').textContent='Could not reach the server — is it still running?'; return; }
+  drawLibrary();
+}
+
+function drawLibrary(){
+  const want=$('libFilter').value, sort=$('libSort').value;
+  const worstOf=c=>c.worst===''||c.worst==null?null:+c.worst;
+  let list=LIB.filter(c=>want==='all'||String(c.ceiling)===want);
+  if(sort==='best'||sort==='worst'){
+    const dir=sort==='best'?1:-1;
+    list=[...list].sort((a,b)=>{
+      const x=worstOf(a), y=worstOf(b);
+      if(x==null) return 1; if(y==null) return -1;
+      return dir*(x-y);
+    });
+  }
+  $('libSub').textContent=LIB.length
+    ? (list.length===LIB.length?plural(LIB.length,'card'):`${list.length} of ${plural(LIB.length,'card')}`) : '';
+  const grid=$('libGrid'); grid.innerHTML='';
+  if(!LIB.length){
+    grid.innerHTML=`<div class="emptyState">No confirmed cards yet. Open a sheet from <a href="#/scan">Scan</a>, check the guides, and press <b>Confirm card</b> — it lands here.</div>`;
+    return;
+  }
+  if(!list.length){ grid.innerHTML='<div class="emptyState">No cards with that ceiling.</div>'; return; }
+  list.forEach(c=>{
+    const t=document.createElement(c.path?'a':'div');
+    t.className='sheetTile';
+    if(c.path){ t.href=sheetHash(c.path,c.index); t.onclick=()=>{ benchFrom='#/library'; }; }
+    else t.title='This scan isn’t on this machine, so it can’t be opened here.';
+    const g=c.ceiling, chip = g===''||g==null ? ['—','c-dim'] : g==='<7' ? ['Below PSA 7','c-bad']
+      : [`PSA ${g}`, g>=10?'c-ok':g>=9?'c-warn':'c-bad'];
+    const capA=c.eReader?'T/R':'L/R', capB=c.eReader?'L/B':'T/B';
+    const when=c.confirmedAt?new Date(c.confirmedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+    t.innerHTML=`<div class="thumb"><img loading="lazy" alt="Card ${(c.index??0)+1}"
+        src="/api/library/thumb?source=${enc(c.source)}&sheet=${enc(c.sheet)}&index=${c.index}&v=${enc(c.confirmedAt||'')}"></div>
+      <div class="meta"><span class="nm" title="${esc(c.sheet)}">Card ${(c.index??0)+1} · ${esc(c.sheet)}</span>
+        <span class="ratios mono">${capA} ${esc(c.lr||'—')}<br>${capB} ${esc(c.tb||'—')}</span>
+        <span class="chips"><span class="chip ${chip[1]}">${chip[0]}</span>
+          <span class="sub">${c.path?esc(when):'not on this machine'}</span></span></div>`;
+    grid.appendChild(t);
+  });
+}
+$('libFilter').onchange=drawLibrary;
+$('libSort').onchange=drawLibrary;
+$('libExport').onclick=async()=>{
+  try{
+    const d=await postJSON('/api/library/export',{});
+    setStatus(d.written?`Wrote ${plural(d.rows,'row')} to ${d.written}`:(d.error||'export failed'),false);
+  }catch(e){ setStatus('Export failed — is the server still running?',false); }
+};
+
+// -- the measuring screen: open a sheet, and keep what you do to it -----------
+
+async function openSheet(path,cardIndex,refresh){
+  $('crumbBack').href=benchFrom;
+  $('crumbBack').innerHTML=benchFrom==='#/library'?'&larr; Library':'&larr; Scan';
+  $('crumbName').textContent=baseName(path); $('crumbName').title=path;
+  if(path===sheetPath && cards.length && !refresh){
+    const i=cardIndex!=null?Math.min(cardIndex,cards.length-1):cur;
+    cur=i; rail(); show(i); return;
+  }
+  flushSave();
+  const token=++openToken;
+  sheetPath=path; cards=[];
+  $('canvasWrap').hidden=$('tools').hidden=$('readout').hidden=$('callout').hidden=$('doneBanner').hidden=true;
+  $('rail').innerHTML='<div class="eyebrow">Reading…</div>';
+  $('empty').hidden=false; $('empty').textContent='Reading the sheet… cards are found, turned upright, straightened and measured.';
+  setBusy(refresh?'Re-detecting…':'Reading the sheet…', path);
+  $('again').disabled=true;
+  try{
+    const d=await getJSON('/api/analyse?path='+enc(path)+(refresh?'&refresh=1':''));
+    if(token!==openToken) return;   // you went to another sheet while this one was reading
+    if(d.error){ setStatus('',false); $('empty').textContent=d.error; return; }
+    let fresh=d.cards.map(c=>{ const g=guidesFor(c); return {...c, g, g0:{...g}, guideAngleDeg:0, confirmed:false}; });
+    const note=await restoreState(fresh, token);
+    if(token!==openToken) return;
+    cards=fresh;
+    const dpiLabel=d.sheet.dpi?`${d.sheet.dpi} dpi`:'photo, perspective-corrected';
+    setStatus(note||`${plural(cards.length,'card')} · ${dpiLabel}`,false);
+    if(!cards.length){ $('empty').textContent='No cards were found on this sheet.'; $('rail').innerHTML=''; return; }
+    $('empty').hidden=true;
+    // straight to the card you asked for, else the first one still to do
+    const todo=cards.findIndex(c=>c.complete&&!c.confirmed);
+    cur=cardIndex!=null?Math.min(cardIndex,cards.length-1):(todo>=0?todo:0);
+    history.replaceState(null,'',sheetHash(sheetPath,cur));
+    rail(); show(cur);
+  } catch(e){
+    if(token===openToken){ setStatus('',false); $('empty').textContent='Could not reach the server — is it still running?'; }
+  } finally { if(token===openToken) $('again').disabled=false; }
+}
+
+// Put back what was saved for this sheet: orientation first (that re-measures
+// the card server-side), then guides, straightening, e-Reader and confirmed.
+// Guides are only put back for cards you touched or confirmed -- an untouched
+// card should keep picking up whatever the tuning has learned since.
+async function restoreState(list, token){
+  let st={};
+  try{ st=await getJSON('/api/sheet-state?path='+enc(sheetPath)); }catch(e){ return ''; }
+  const lost=[];
+  for(const s of st.cards||[]){
+    const i=s.index;
+    if(token!==openToken) return '';
+    if(!list[i]) continue;
+    if(s.quarterTurns!=null && s.quarterTurns!==list[i].quarterTurns){
+      try{
+        const fresh=await postJSON('/api/rotate',{path:sheetPath,index:i,to:s.quarterTurns});
+        if(fresh.error||!fresh.cropSize) throw new Error(fresh.error);
+        const g=guidesFor(fresh);
+        list[i]={...fresh, g, g0:{...g}, guideAngleDeg:0, confirmed:false};
+      }catch(e){ lost.push(i+1); continue; }
+    }
+    const c=list[i];
+    c.eReader=!!s.eReader;
+    c.touched=!!s.touched;
+    if((s.touched||s.confirmed) && s.g){
+      const fits=s.cropSize && Math.abs(s.cropSize[0]-c.cropSize[0])<=2 && Math.abs(s.cropSize[1]-c.cropSize[1])<=2;
+      if(!fits){ if(s.confirmed) lost.push(i+1); continue; }
+      c.g={...s.g, placed:{...(s.g.placed||{})}};
+      c.guideAngleDeg=s.guideAngleDeg||0;
+    }
+    c.confirmed=!!s.confirmed; c.confirmedAt=s.confirmedAt||null;
+  }
+  return lost.length
+    ? `Saved guides for card ${lost.join(', ')} didn’t fit the new measurement — check and confirm again`
+    : '';
+}
+
+let saveTimer=null;
+function stateCard(c,i,row){
+  return {index:i, complete:!!c.complete, confirmed:!!c.confirmed, confirmedAt:c.confirmedAt||null,
+    touched:!!c.touched, quarterTurns:c.quarterTurns, skewDeg:c.skewDeg, cropSize:c.cropSize,
+    pxPerMm:c.pxPerMm, guideAngleDeg:c.guideAngleDeg||0, eReader:!!c.eReader, g:c.g,
+    kind:c.kind||null, readout:row};
+}
+async function saveState(thumbs){
+  clearTimeout(saveTimer); saveTimer=null;
+  if(!sheetPath||!cards.length) return null;
+  const rs=rows();
+  try{
+    const d=await postJSON('/api/sheet-state',{path:sheetPath, cardCount:cards.length,
+      completeCount:cards.filter(c=>c.complete).length,
+      cards:cards.map((c,i)=>stateCard(c,i,rs[i])), thumbs:thumbs||[]});
+    if(d.error) throw new Error(d.error);
+    return d;
+  }catch(e){ setStatus('Couldn’t save this sheet — your changes are still on screen; try again',false); return null; }
+}
+function flushSave(){ if(saveTimer) saveState(); }
+// Anything that changes a reading: it's no longer confirmed, and it's saved
+// shortly after you stop, so closing the tab mid-sheet loses nothing.
+function changed(c){
+  c.touched=true; c.confirmed=false;
+  clearTimeout(saveTimer); saveTimer=setTimeout(()=>saveState(),1200);
+}
+window.addEventListener('beforeunload',flushSave);
+
+function updateDone(){
+  const need=cards.filter(c=>c.complete), ok=need.filter(c=>c.confirmed);
+  const done=need.length>0 && ok.length===need.length;
+  $('doneBanner').hidden=!done;
+  if(done) $('doneText').textContent=`All ${plural(need.length,'card')} on this sheet confirmed — they're in your Library.`;
+}
+$('nextScan').onclick=async()=>{
+  flushSave();
+  let next=null;
+  try{
+    const d=await getJSON('/api/inbox');
+    const others=d.sheets.filter(s=>s.path!==sheetPath);
+    next=others.find(s=>s.source!=='samples')||others[0];
+  }catch(e){}
+  if(next){ benchFrom='#/scan/waiting'; location.hash=sheetHash(next.path); }
+  else location.hash='#/scan/waiting';
+};
 
 function statusOf(c){
   if(!c.complete) return ['Cut off','c-bad'];
@@ -497,7 +931,7 @@ function rail(){
     const ver=`${c.quarterTurns}_${c.skewDeg}`;
     b.innerHTML=`<img alt="Card ${i+1}" src="/api/card.jpg?path=${encodeURIComponent(sheetPath)}&index=${i}&w=150&v=${ver}">
       <div class="row"><span class="nm">Card ${i+1}</span><span class="chip ${cls}">${txt}</span></div>`;
-    b.onclick=()=>{cur=i;rail();show(i);};
+    b.onclick=()=>{cur=i;history.replaceState(null,'',sheetHash(sheetPath,i));rail();show(i);};
     box.appendChild(b);
   });
 }
@@ -587,14 +1021,24 @@ function addGuide(par,key,axis,c){
     width:axis==='v'?pm*0.35:pm*0.9, height:axis==='v'?pm*0.9:pm*0.35}));
   par.appendChild(g);
   const aimLoupe=p=>{ loupeAt[axis]=axis==='v'?p.y:p.x; };
+  // A press only becomes a drag once the pointer has really moved. Clicking a
+  // guide to look at it in the loupe used to nudge it by whatever the hand
+  // wobbled mid-click -- half a pixel was enough to count as an edit, which
+  // silently un-confirmed an already-confirmed card.
+  const DRAG_START_PX=4;
+  let start=null;
   const move=e=>{
-    if(g.dataset.drag!=='1') return;
+    if(!start) return;
+    if(g.dataset.drag!=='1'){
+      if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<DRAG_START_PX) return;
+      g.dataset.drag='1';
+    }
     const p=toLocalGuideFrame(e); aimLoupe(p); set(key, axis==='v'?p.x:p.y); lastGuide=key; paint();
   };
-  g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);g.dataset.drag='1';
+  g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY};
     aimLoupe(toLocalGuideFrame(e)); lastGuide=key; e.preventDefault(); paint();});
   g.addEventListener('pointermove',move);
-  g.addEventListener('pointerup',e=>{g.dataset.drag='';g.releasePointerCapture(e.pointerId);});
+  g.addEventListener('pointerup',e=>{start=null;g.dataset.drag='';g.releasePointerCapture(e.pointerId);});
   g.addEventListener('focus',()=>{lastGuide=key;paint();});
   g.addEventListener('keydown',e=>{
     const step=(e.shiftKey?10:1)*cards[cur].pxPerMm*0.02;
@@ -633,7 +1077,7 @@ function set(k,v){
   else if(k==='it'){ g.it=lim(g.ot+2,g.ib-8); g.placed.t=true; }
   else if(k==='ib'){ g.ib=lim(g.it+8,g.ob-2); g.placed.b=true; }
   else if(k==='ob') g.ob=lim(g.ib+2,h+edge);
-  c.confirmed=false;
+  changed(c);
 }
 
 function paint(){
@@ -664,7 +1108,7 @@ function paint(){
     if(vert){ tab.setAttribute('x',v-tw/2); tab.setAttribute('y',h/2-th/2); }
     else { tab.setAttribute('x',w/2-tw/2); tab.setAttribute('y',v-th/2); }
   });
-  loupe(); readout(); rail();
+  loupe(); readout(); rail(); updateDone();
 }
 
 function loupe(){
@@ -726,6 +1170,28 @@ function axisPair(c){
   };
 }
 
+// What centering alone still allows, from whichever axes have both guides
+// placed. An axis not placed yet can only make things worse, so a tier below
+// 10 read off one axis is already a real ceiling and is shown as one. Gem Mint
+// is the exception: one axis inside 55/45 says nothing about the other, so
+// grade stays null until both are in rather than claiming a PSA 10. grade 0
+// means centering alone caps it below 7. The readout, report image and
+// CSV/JSON all go through here so they can't disagree.
+function centeringCeiling({lr,tb,capLR,capTB}){
+  const worst=Math.max(...((lr||[]).concat(tb||[])),-1);
+  if(worst<0) return {worst,grade:null,note:'Place the inner guides to score this card.'};
+  const placedCap=lr?capLR:capTB, missingCap=lr?capTB:capLR, both=!!(lr&&tb);
+  if(worst<=55&&!both) return {worst,grade:null,
+    note:`${placedCap} is within 55/45 · place the ${missingCap} guides to grade`};
+  let grade,label;
+  if(worst<=55){grade=10;label='Gem Mint eligible on centering';}
+  else if(worst<=60){grade=9;label='Mint ceiling';}
+  else if(worst<=65){grade=8;label='NM-MT ceiling';}
+  else if(worst<=70){grade=7;label='NM ceiling';}
+  else{grade=0;label='Centering caps this below 7';}
+  return {worst,grade,note:`${label} · worst side ${worst.toFixed(1)}%${both?'':` · ${placedCap} only`}`};
+}
+
 function readout(){
   const c=cards[cur], g=c.g, pm=c.pxPerMm;
   const {eReader,lr,tb,capLR,capTB,mmLR,mmTB}=axisPair(c);
@@ -741,20 +1207,11 @@ function readout(){
   $('bLR1').style.flex=lr?lr[0]:50; $('bLR2').style.flex=lr?lr[1]:50;
   $('bTB1').style.flex=tb?tb[0]:50; $('bTB2').style.flex=tb?tb[1]:50;
 
-  const worst=Math.max(...((lr||[]).concat(tb||[])), -1);
+  const {grade,note}=centeringCeiling({lr,tb,capLR,capTB});
   const gr=$('vGrade'), nt=$('vGradeNote');
-  if(worst<0){ gr.textContent='—'; gr.style.color='var(--ink3)'; nt.textContent='Place the inner guides to score this card.'; }
-  else{
-    let grade,label;
-    if(worst<=55){grade=10;label='Gem Mint eligible on centering';}
-    else if(worst<=60){grade=9;label='Mint ceiling';}
-    else if(worst<=65){grade=8;label='NM-MT ceiling';}
-    else if(worst<=70){grade=7;label='NM ceiling';}
-    else{grade=0;label='Centering caps this below 7';}
-    gr.textContent=grade?`PSA ${grade}`:'≤ PSA 7';
-    gr.style.color=grade>=10?'var(--ok)':grade>=9?'var(--warn)':'var(--bad)';
-    nt.textContent=`${label} · worst side ${worst.toFixed(1)}%${(lr&&tb)?'':' · one axis only'}`;
-  }
+  gr.textContent=grade==null?'—':grade?`PSA ${grade}`:'≤ PSA 7';
+  gr.style.color=grade==null?'var(--ink3)':grade>=10?'var(--ok)':grade>=9?'var(--warn)':'var(--bad)';
+  nt.textContent=note;
   const cw=((g.or-g.ol)/pm).toFixed(2), chh=((g.ob-g.ot)/pm).toFixed(2);
   $('vMeta').textContent=`card ${cw} × ${chh} mm (63 × 88 nominal) · skew ${c.skewDeg>0?'+':''}${c.skewDeg}° · frame confidence ${(c.frameConfidence*100).toFixed(0)}%`;
   const fl=$('vFlags'); fl.textContent='';
@@ -800,10 +1257,9 @@ function renderGradersMini(lr,tb){
 
 function rows(){
   return cards.map((c,i)=>{
-    const {eReader,lr,tb,pairing,L,R,T,B}=axisPair(c);
-    const worst=Math.max(...((lr||[]).concat(tb||[])),-1);
-    let ceiling='';
-    if(worst>=0) ceiling = worst<=55?10:worst<=60?9:worst<=65?8:worst<=70?7:'<7';
+    const {eReader,lr,tb,capLR,capTB,pairing,L,R,T,B}=axisPair(c);
+    const {worst,grade}=centeringCeiling({lr,tb,capLR,capTB});
+    const ceiling=grade==null?'':grade||'<7';
     return {card:i+1, label:`Card ${i+1}`, eReader, pairing,
       lr:lr?`${lr[0].toFixed(1)}/${lr[1].toFixed(1)}`:'',
       tb:tb?`${tb[0].toFixed(1)}/${tb[1].toFixed(1)}`:'',
@@ -817,28 +1273,50 @@ function rows(){
 // distance the guide was actually dragged to is direct evidence of what that
 // guess should have been. Sides that already had a real trace/guess behind
 // them are left out, so a good trace never gets diluted by an unrelated
-// correction. Fires alongside export rather than every Confirm click, so a
-// sheet still being worked through doesn't spam the server mid-adjustment.
-function calibrationRows(){
+// correction. Sent the moment a card is confirmed (see saveCalibration), so
+// a correction counts even if the sheet is never exported.
+function calibrationRow(c){
   const mmInset=(g,pm)=>({
     l:+((g.il-g.ol)/pm).toFixed(3), r:+((g.or-g.ir)/pm).toFixed(3),
     t:+((g.it-g.ot)/pm).toFixed(3), b:+((g.ob-g.ib)/pm).toFixed(3),
   });
-  return cards.filter(c=>c.confirmed).map(c=>{
-    const pm=c.pxPerMm, fr=c.frame, gu=c.frameGuess;
-    const placedByTrace={
-      l:!!(fr&&fr.left!=null)||!!(gu&&gu.left!=null),
-      r:!!(fr&&fr.right!=null)||!!(gu&&gu.right!=null),
-      t:!!(fr&&fr.top!=null)||!!(gu&&gu.top!=null),
-      b:!!(fr&&fr.bottom!=null)||!!(gu&&gu.bottom!=null),
-    };
-    return {
-      sheet:(sheetPath||'').split(/[\\/]/).pop(), cardIndex:c.index,
-      kind:c.kind||null, borderSpread:(c.borderSpread??null), borderColour:c.borderColour||null,
-      cardSizeMm:c.cardSizeMm||null, placedByTrace,
-      autoInsetMm:mmInset(c.g0||c.g,pm), confirmedInsetMm:mmInset(c.g,pm),
-    };
-  });
+  const pm=c.pxPerMm, fr=c.frame, gu=c.frameGuess;
+  // the raw trace, measured from where the outer guide started, so the
+  // server can learn how far traces are off without the shift it already
+  // applied getting in the way (see _compute_trace_bias)
+  const raw=rawTrace(c), g0=c.g0||c.g, mm=v=>+(v/pm).toFixed(3);
+  const traceInsetMm={
+    l:raw.l!=null?mm(raw.l-g0.ol):null, r:raw.r!=null?mm(g0.or-raw.r):null,
+    t:raw.t!=null?mm(raw.t-g0.ot):null, b:raw.b!=null?mm(g0.ob-raw.b):null,
+  };
+  const placedByTrace={
+    l:!!(fr&&fr.left!=null)||!!(gu&&gu.left!=null),
+    r:!!(fr&&fr.right!=null)||!!(gu&&gu.right!=null),
+    t:!!(fr&&fr.top!=null)||!!(gu&&gu.top!=null),
+    b:!!(fr&&fr.bottom!=null)||!!(gu&&gu.bottom!=null),
+  };
+  return {
+    sheet:(sheetPath||'').split(/[\\/]/).pop(), cardIndex:c.index,
+    kind:c.kind||null, borderSpread:(c.borderSpread??null), borderColour:c.borderColour||null,
+    cardSizeMm:c.cardSizeMm||null, placedByTrace,
+    // A guide nobody touched still sits on the guess -- not evidence for it.
+    placedByUser:{...c.g.placed},
+    autoInsetMm:mmInset(c.g0||c.g,pm), confirmedInsetMm:mmInset(c.g,pm), traceInsetMm,
+  };
+}
+
+// The log is append-only and the server keeps only the latest record per
+// sheet + card, so confirming again after more adjustment replaces the
+// earlier record, and un-confirming appends a retraction that withdraws it.
+async function saveCalibration(row){
+  try{
+    const r=await fetch('/api/calibration',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({rows:[row]})});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    await loadTuning();  // so the next card measured in this session already benefits
+  }catch(e){
+    setStatus('Couldn’t save this card for tuning — confirm it again to retry',false);
+  }
 }
 
 async function doExport(format){
@@ -846,12 +1324,6 @@ async function doExport(format){
   const r=await fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({path:sheetPath,format,rows:rows()})});
   const d=await r.json();
-  const calRows=calibrationRows();
-  if(calRows.length){
-    await fetch('/api/calibration',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({rows:calRows})}).catch(()=>{});
-    await loadTuning();  // so the next card measured in this session already benefits
-  }
   setStatus(d.written?`Wrote ${d.rows} rows to ${d.written}`:(d.error||'export failed'),false);
 }
 
@@ -902,7 +1374,7 @@ function buildReportSvg(c,cardDataUrl){
   const colX=imgX+CARD_W+44, colW=RPT_W-colX-PAD;
   const g=c.g, pm=c.pxPerMm;
   const {lr,tb,capLR,capTB,mmLR,mmTB}=axisPair(c);
-  const worst=Math.max(...((lr||[]).concat(tb||[])),-1);
+  const {grade,note}=centeringCeiling({lr,tb,capLR,capTB});
 
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('xmlns',NS);
@@ -958,21 +1430,13 @@ function buildReportSvg(c,cardDataUrl){
   y+=6;
   svgText(svg,colX,y,'CENTERING CEILING',{'font-size':11,'font-weight':700,fill:ink2,'font-family':'Arial,sans-serif','letter-spacing':'.06em'});
   y+=32;
-  let grade=null,glabel='';
-  if(worst>=0){
-    if(worst<=55){grade=10;glabel='Gem Mint eligible on centering';}
-    else if(worst<=60){grade=9;glabel='Mint ceiling';}
-    else if(worst<=65){grade=8;glabel='NM-MT ceiling';}
-    else if(worst<=70){grade=7;glabel='NM ceiling';}
-    else{grade=0;glabel='Centering caps this below 7';}
-  }
-  const gradeColor=worst<0?ink3:(grade>=10?ok:grade>=9?warn:bad);
-  svgText(svg,colX,y,worst<0?'—':`PSA ${grade||'≤7'}`,
+  const gradeColor=grade==null?ink3:(grade>=10?ok:grade>=9?warn:bad);
+  svgText(svg,colX,y,grade==null?'—':`PSA ${grade||'≤7'}`,
     {'font-size':38,'font-weight':700,fill:gradeColor,'font-family':'Arial,sans-serif'});
   y+=22;
-  svgText(svg,colX,y,worst>=0?`${glabel} · worst side ${worst.toFixed(1)}%`:'Guides not placed',
-    {'font-size':11.5,fill:ink3,'font-family':'Arial,sans-serif'});
-  y+=34;
+  const noteLines=wrapLines(note,62);
+  svgText(svg,colX,y,noteLines,{'font-size':11.5,fill:ink3,'font-family':'Arial,sans-serif'});
+  y+=34+(noteLines.length-1)*16;
 
   svgText(svg,colX,y,'ACROSS GRADERS',{'font-size':11,'font-weight':700,fill:ink2,'font-family':'Arial,sans-serif','letter-spacing':'.06em'});
   y+=8;
@@ -1037,7 +1501,7 @@ async function exportReport(){
     ctx.drawImage(img,0,0);
     const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
     const a=document.createElement('a');
-    const stem=(sheetPath.split('/').pop()||'card').replace(/\.[a-z0-9]+$/i,'');
+    const stem=(baseName(sheetPath)||'card').replace(/\.[a-z0-9]+$/i,'');
     a.href=URL.createObjectURL(blob);
     a.download=`${stem}-card${cur+1}-report.png`;
     a.click();
@@ -1092,79 +1556,13 @@ $('gradersOpen').onclick=openGraders;
 $('gradersClose').onclick=closeGraders;
 $('gradersModal').addEventListener('click',e=>{ if(e.target.id==='gradersModal') closeGraders(); });
 
-let picked=[];
-
-function fmtBytes(n){return n>1e6?`${(n/1e6).toFixed(1)} MB`:`${Math.round(n/1e3)} KB`;}
-
-function renderPicked(){
-  const ul=$('pickedList'); ul.innerHTML='';
-  picked.forEach((f,i)=>{
-    const li=document.createElement('li');
-    li.innerHTML=`<span>${f.name} <span class="mono">· ${fmtBytes(f.size)}</span></span>`;
-    const rm=document.createElement('button'); rm.textContent='remove';
-    rm.onclick=()=>{picked.splice(i,1);renderPicked();};
-    li.appendChild(rm); ul.appendChild(li);
-  });
-  $('uploadGo').disabled=picked.length===0;
-}
-
-function addFiles(list){
-  for(const f of list) if(f.type.startsWith('image/')) picked.push(f);
-  renderPicked();
-}
-
-function openUpload(){
-  picked=[]; renderPicked(); $('uploadStatus').textContent='';
-  $('uploadModal').hidden=false;
-}
-function closeUpload(){ $('uploadModal').hidden=true; }
-
-$('uploadOpen').onclick=openUpload;
-$('uploadCancel').onclick=closeUpload;
-$('uploadModal').addEventListener('click',e=>{ if(e.target.id==='uploadModal') closeUpload(); });
-$('dropZone').onclick=()=>$('fileInput').click();
-$('dropZone').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') $('fileInput').click(); });
-$('fileInput').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
-$('dropZone').addEventListener('dragover',e=>{ e.preventDefault(); $('dropZone').classList.add('over'); });
-$('dropZone').addEventListener('dragleave',()=>$('dropZone').classList.remove('over'));
-$('dropZone').addEventListener('drop',e=>{
-  e.preventDefault(); $('dropZone').classList.remove('over');
-  addFiles(e.dataTransfer.files);
-});
-
-$('uploadGo').onclick=async()=>{
-  if(!picked.length) return;
-  $('uploadGo').disabled=true;
-  $('uploadStatus').textContent=`Uploading ${picked.length} file${picked.length===1?'':'s'}…`;
-  const form=new FormData();
-  picked.forEach(f=>form.append('files',f));
-  try{
-    const r=await fetch('/api/upload',{method:'POST',body:form});
-    const d=await r.json();
-    if(d.error){ $('uploadStatus').textContent=d.error; $('uploadGo').disabled=false; return; }
-    closeUpload();
-    const first=d.saved[0];
-    await loadSheets();
-    const opt=[...$('sheet').options].find(o=>o.textContent.startsWith(first+' '));
-    if(opt){
-      $('sheet').value=opt.value;
-      // don't just select it -- measure it right away, so uploading visibly
-      // does something instead of silently changing a dropdown value. analyse()
-      // sets its own final status (card count, dpi, or an error), so it wins.
-      await analyse(false);
-    } else {
-      setStatus(`Uploaded ${d.saved.length} file${d.saved.length===1?'':'s'}`+
-        (d.skipped.length?` · skipped ${d.skipped.length} non-image file(s)`:''),false);
-    }
-  } catch(e){
-    $('uploadStatus').textContent='Upload failed — is the server still running?';
-    $('uploadGo').disabled=false;
-  }
+$('again').onclick=()=>openSheet(sheetPath,cur,true);
+$('reset').onclick=()=>{
+  const c=cards[cur];
+  c.g=guidesFor(c); c.guideAngleDeg=0; c.confirmed=false; paint();
+  c.touched=false;   // back on the auto guides, so don't keep them in the saved state
+  clearTimeout(saveTimer); saveTimer=setTimeout(()=>saveState(),1200);
 };
-
-$('go').onclick=()=>analyse(false);
-$('again').onclick=()=>analyse(true);
-$('reset').onclick=()=>{cards[cur].g=guidesFor(cards[cur]);cards[cur].guideAngleDeg=0;cards[cur].confirmed=false;paint();};
 $('showFlaws').onchange=()=>show(cur);
 $('nudgeCtl').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled||!lastGuide) return;
@@ -1175,9 +1573,19 @@ $('straightenCtl').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const c=cards[cur];
   c.guideAngleDeg=Math.max(-15,Math.min(15,(c.guideAngleDeg||0)+(+b.dataset.a)));
-  c.confirmed=false; paint();
+  changed(c); paint();
 });
-$('confirm').onclick=()=>{cards[cur].confirmed=!cards[cur].confirmed;paint();};
+$('confirm').onclick=async()=>{
+  const c=cards[cur];
+  c.confirmed=!c.confirmed;
+  // local time, no zone: it reads back as local, so the Library shows the day you confirmed it
+  c.confirmedAt=c.confirmed?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,19):null;
+  paint();
+  saveCalibration(c.confirmed?calibrationRow(c)
+    :{sheet:baseName(sheetPath), cardIndex:c.index, retracted:true});
+  // saved now rather than after a pause, with the card's picture for the Library
+  await saveState(c.confirmed?[cur]:[]);
+};
 $('csv').onclick=()=>doExport('csv');
 $('json').onclick=()=>doExport('json');
 $('report').onclick=()=>exportReport();
@@ -1192,16 +1600,16 @@ $('rot').onclick=async()=>{
   // from scratch on the newly-turned crop, so whatever residual the old
   // angle was correcting for no longer has the same meaning against it.
   cards[cur]={...fresh, g, g0:{...g}, guideAngleDeg:0, confirmed:false, eReader:wasEReader};
+  changed(cards[cur]);
   setStatus('',false);
   rail(); show(cur);
 };
 $('eReaderToggle').onchange=()=>{
   cards[cur].eReader=$('eReaderToggle').checked;
-  cards[cur].confirmed=false;
+  changed(cards[cur]);
   paint();
 };
-loadSheets();
-loadTuning();
+loadTuning().finally(route);
 </script>
 </body>
 </html>

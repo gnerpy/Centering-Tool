@@ -1,0 +1,32 @@
+{
+  "about": "Cards with a known professional grade and the grader's own centering numbers, used to check this tool's ratios against reality. Ratios are written as [first side %, second side %] in the grader's labels: lr is [left, right], tb is [top, bottom], both as seen on the upright card. Run benchmark.py to compare.",
+  "cards": [
+    {
+      "id": "mewtwo-ex-151-128",
+      "name": "Mewtwo ex",
+      "number": "151/128",
+      "set": "30C",
+      "grader": "TAG",
+      "grade": "10 Gem Mint",
+      "front": {"lr": [51.9, 48.1], "tb": [52.2, 47.8]},
+      "back": {"lr": [49.5, 50.5], "tb": [51.6, 48.4]},
+      "scans": [
+        {"file": "samples/img20261104_18081316.png", "card": 0, "side": "front"}
+      ]
+    },
+    {
+      "id": "mew-ex-152-128",
+      "name": "Mew ex",
+      "number": "152/128",
+      "set": "30C",
+      "grader": "TAG",
+      "grade": "10 Gem Mint",
+      "front": {"lr": [48.2, 51.8], "tb": [52.9, 47.1]},
+      "back": {"lr": [52.8, 47.2], "tb": [52.0, 48.0]},
+      "scans": [
+        {"file": "samples/img20261104_18081316.png", "card": 1, "side": "front"},
+        {"file": "samples/img20261104_18021623.png", "card": 0, "side": "front"}
+      ]
+    }
+  ]
+}
