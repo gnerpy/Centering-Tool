@@ -5,7 +5,7 @@
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
 - **Status:** in-progress
 - **Started:** 2026-11-17 12:55
-- **Current Phase:** 3
+- **Current Phase:** 4
 - **Date:** 2026-11-17
 
 ## Context
@@ -239,3 +239,10 @@ Summary: JOURNEY.md now holds the job story, journey phases, a 15-choice IA for 
 - [x] Committed
 Commit: be8d471
 Summary: JOURNEY.md `## Page specs` now specifies all 6 screens on desktop and phone with one primary each, a 38-row 8-state matrix for the measuring screen, the phone pick model and loupe placement rules, landscape, a first-use hint, and ≥44pt targets; user-approved exceptions: confirmed cards edited become "Changed" and stay in the Library until re-confirmed, undone or withdrawn, and Confirm is not a toggle (withdraw lives in More). A NEW app-work list (16 items, incl. phone access on the home network, undo, auto-advance with a double-tap guard, device marker on saves) is at the end of the specs. Open Minors from review 4: Re-detect undo, 8pt gaps on small segments, header height 44 vs 52pt, toast over the strip.
+
+### Phase 3: Visual identity, fonts and colours (Gate: Full)
+- [x] BUILD: Discovery + design + production complete; five candidates dealt (pins: pink hue band, muted chroma), user chose and locked #2 "Vanity Compact"
+- [x] REVIEW: PASS on attempt 2 (attempt 1 failed DW-3.3: active-guide dead zone on mid-grey; fixed with rose-gold-6 core + berry-ink outline)
+- [x] Committed
+Commit: 73882b1
+Summary: DESIGN.md is locked as "Vanity Compact": blush/cream light and deep plum dark, berry everyday accent and miss/error, rose gold reserved for the active guide and the PSA 10 pill (plum text on rose gold, never rose-gold text), Fredoka display over Figtree body with tabular figures for every live number, guide tokens verified on the user's yellow, silver and dark borders, motion budget with a once-only PSA 10 sparkle and a reduced-motion star. Carried to Phase 4 (DESIGN.md Open questions): a non-colour cue for the active guide (white vs rose gold is only 1.52:1), status mapping for Confirmed / Changed / Needs guides / Can't be scored, self-hosting the fonts in static/fonts/, the Home bleed crop source, the sparkle settle rule, and --error-9 only on surfaces (3.01:1 on background). Plus the Phase 2 must-fix: the sheet-complete banner lifecycle.
