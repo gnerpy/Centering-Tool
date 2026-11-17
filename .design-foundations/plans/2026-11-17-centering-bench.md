@@ -5,7 +5,7 @@
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
 - **Status:** in-progress
 - **Started:** 2026-11-17 12:55
-- **Current Phase:** 1
+- **Current Phase:** 2
 - **Date:** 2026-11-17
 
 ## Context
@@ -223,3 +223,12 @@ DAG: 1 → 2 → 3 → {4, 5}
 - 2026-11-17: Plan review (opus, fable unavailable): heuristic DWs gained the Major-findings clause; "no red" made checkable as an OKLCH band; DW-4.2 reworded to design vocabulary; Phase 4 raised to Gate Full and fable; DW-2.5 and DW-4.5 added; `surface` added to Phase 3. Re-check: DW-4.6 split out as a contrast check; guide states listed in full with N/A allowed; Phase 4 may not re-run `palette.mjs` without re-locking; red-band scope unified.
 - 2026-11-17: Wireframe mock of the measuring screen (desktop + phone) reviewed PASS with 4 Majors; user approved the direction; Majors carried into Phase 2.
 - 2026-11-17: Taste signals and the research doc's settled visual decisions are carried as pins; the dealer deals only what is unpinned.
+
+## Execution log
+
+### Phase 1: Journey, screen map and flows (Gate: Standard)
+- [x] BUILD: Discovery + design + production complete
+- [x] REVIEW: PASS on attempt 2 (attempt 1 failed DW-1.3: three navigation choices lacked a cited law; fixed as N13–N15)
+- [x] Committed
+Commit: 4573362
+Summary: JOURNEY.md now holds the job story, journey phases, a 15-choice IA for desktop (top bar) and phone (bottom tab bar, hidden on the measuring screen), and four flows with all states; "Next scan" is sheet-level and never beside Confirm, leaving a sheet with unmeasured cards asks first, and the phone strip shows all cards or a count with a scroll cue. Carried to Phase 2: Reset weight and undo, nudge-pad handedness, the phone-side connect screen (arrived-on-Home and can't-reach-PC states), the cross-device "Saved" stamp (device marker needs server work), and that phone upload and Export CSV are desktop-only.
