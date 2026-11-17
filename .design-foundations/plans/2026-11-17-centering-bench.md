@@ -5,7 +5,7 @@
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
 - **Status:** in-progress
 - **Started:** 2026-11-17 12:55
-- **Current Phase:** 2
+- **Current Phase:** 3
 - **Date:** 2026-11-17
 
 ## Context
@@ -232,3 +232,10 @@ DAG: 1 → 2 → 3 → {4, 5}
 - [x] Committed
 Commit: 4573362
 Summary: JOURNEY.md now holds the job story, journey phases, a 15-choice IA for desktop (top bar) and phone (bottom tab bar, hidden on the measuring screen), and four flows with all states; "Next scan" is sheet-level and never beside Confirm, leaving a sheet with unmeasured cards asks first, and the phone strip shows all cards or a count with a scroll cue. Carried to Phase 2: Reset weight and undo, nudge-pad handedness, the phone-side connect screen (arrived-on-Home and can't-reach-PC states), the cross-device "Saved" stamp (device marker needs server work), and that phone upload and Export CSV are desktop-only.
+
+### Phase 2: Screen specs, desktop and phone (Gate: Full)
+- [x] BUILD: Discovery + design + production complete (4 attempts; the 4th approved by the user past the 3-attempt cap)
+- [x] REVIEW: FAIL x4 with Majors narrowing each time (13 → 1). Final remaining Major accepted per the user's rule ("accept what's left and move on"): the sheet-complete banner lifecycle. **Must-fix in Phase 4:** sheet-complete shows once, on the Confirm that completes the sheet, only when entered from Scan; never on Library entry or after Stay; if a card then becomes Changed, Re-confirm is the one primary.
+- [x] Committed
+Commit: be8d471
+Summary: JOURNEY.md `## Page specs` now specifies all 6 screens on desktop and phone with one primary each, a 38-row 8-state matrix for the measuring screen, the phone pick model and loupe placement rules, landscape, a first-use hint, and ≥44pt targets; user-approved exceptions: confirmed cards edited become "Changed" and stay in the Library until re-confirmed, undone or withdrawn, and Confirm is not a toggle (withdraw lives in More). A NEW app-work list (16 items, incl. phone access on the home network, undo, auto-advance with a double-tap guard, device marker on saves) is at the end of the specs. Open Minors from review 4: Re-detect undo, 8pt gaps on small segments, header height 44 vs 52pt, toast over the strip.
