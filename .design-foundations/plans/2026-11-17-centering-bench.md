@@ -3,7 +3,9 @@
 - **Seed:** `.design-foundations/research/2026-11-17-centering-bench.md` (confirmed)
 - **Track:** Full — a redesign across 6 screens × desktop + phone × light + dark, with a new identity from nothing
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
-- **Status:** approved (2026-11-17)
+- **Status:** in-progress
+- **Started:** 2026-11-17 12:55
+- **Current Phase:** 1
 - **Date:** 2026-11-17
 
 ## Context
