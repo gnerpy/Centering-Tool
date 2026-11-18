@@ -1,6 +1,6 @@
 # JOURNEY.md - Centering Bench
 
-Companion to `DESIGN.md` (not yet written; locked in Phase 3). This file fixes how the user moves through the Bench on PC and phone. It carries no visual design and no final wording; labels here are architecture, not copy (Phase 5 writes copy).
+Companion to `DESIGN.md` (not yet written; locked in Phase 3). This file fixes how the user moves through the Bench on PC and phone. It carries no visual design. Labels in the flows, IA and structure tables are architecture; the final words (voice, tone, labels, empty, error and success copy) are in `## Page specs` under "Words" and each screen's **Copy (Phase 5)** block (Phase 5).
 
 - **Source of truth:** `.design-foundations/research/2026-11-17-centering-bench.md` (confirmed), plan `.design-foundations/plans/2026-11-17-centering-bench.md`, README "Using it".
 - **Behaviour is frozen.** Detection, deskew, rotation, guides, saving per sheet, learning, Library filter/sort/CSV all stay as they are. Anything marked **NEW** below is a requirement this redesign adds and is called out so later phases and the app work can see it.
@@ -250,7 +250,7 @@ Notation: `[ ]` = action, `< >` = decision, `( )` = entry/exit. Every flow ends 
 
 ## Page specs
 
-Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans, Measuring screen, Library, Phone connect. These are structure, priority and behaviour only. Colour and type are `DESIGN.md` (Phase 3), components and motion are Phase 4, and words are Phase 5. Quoted labels below are architecture placeholders, not final copy. Anything marked **NEW** is app work this redesign adds; the full list is at the end of this section.
+Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans, Measuring screen, Library, Phone connect. These are structure, priority and behaviour only. Colour and type are `DESIGN.md` (Phase 3), components and motion are Phase 4, and words are Phase 5. Quoted labels in the structure tables are architecture placeholders; the final copy is the "Words" section and each screen's **Copy (Phase 5)** block, which win wherever they differ (for example "sheet" becomes "scan" on screen, and Retry becomes Try again). Anything marked **NEW** is app work this redesign adds; the full list is at the end of this section.
 
 ### Conventions (every screen)
 
@@ -307,6 +307,80 @@ Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans,
 | Any bottom sheet: Close | 44 × 44pt | Top right of every sheet: More, the strip sheet, Sort, a row's ⋯ sheet, Compare graders. Esc also closes. |
 | Any bottom sheet: scrim (tap to close) | full width × ≥44pt (the whole area above the sheet) | Every sheet's maximum height leaves at least 44pt of scrim. |
 
+### Words: voice, tone and shared copy (Phase 5)
+
+Final wording for every screen. Each screen's own **Copy (Phase 5)** block follows its States table and supersedes any quoted placeholder label above it where they differ. Sources: Podmajersky (voice stays constant, tone moves with the moment), Yifrah (an error says what happened, why, and how to fix it), Redish (front-load; readers scan), Metts and Welfle (the words are the interface), Nielsen #2, #4, #9.
+
+**Voice: four attributes**
+
+| Attribute | It is | It is not | Sounds like |
+|---|---|---|---|
+| **Plain** | Short words, the Bench's own labels, one idea per sentence, the important part first. | Jargon (sheet, ceiling, tolerance, detect), clever names, headings that need decoding. | "Confirm card". "Next scan". |
+| **Exact** | Numbers with units; every margin measured against the 10 line; says "approximate" where it is. | "Borderline", "close", "about right", rounding a near-line number up. | "0.30 mm before the 10 line". |
+| **Calm** | The same even footing for a 10, a miss and an error. States the fact and the next step. | Exclamation marks, alarm words, blame ("you failed to"), sorry-talk. | "PSA 9 on centering. 0.10 mm past the 10 line." |
+| **Warm, lightly** | A soft word of gladness at a 10 and at "all done". The sweetness lives in the look, not in extra words. | Puns, emoji, baby talk, aphorisms, em-dash flourishes, praise that makes a miss feel smaller. | "Lovely. Card 3 is a PSA 10 on centering." |
+
+**Tone map** (same voice, different register; Podmajersky)
+
+| Moment | Reader's state | Tone | Rules | Sample |
+|---|---|---|---|---|
+| Measuring (live) | Focused, hurried (20 s loop) | Terse. Numbers first. | Labels and numbers only; no sentences in the verdict except the margin line. | "Centering 51.9 / 48.1 · PSA 10 · 0.30 mm before the 10 line" |
+| A 10 | Pleased | Glad, brief, one soft word, once. | Gladness at Confirm only (a toast and the sparkle), never in the live verdict. | "Lovely. Card 3 is a PSA 10 on centering." |
+| A miss | Neutral, maybe let down | Even and factual. Margin first. | Same sentence shape as a 10. No apology, no consolation, no "only", "just", "unfortunately". Never styled or worded as an error. | "Card 3 confirmed. PSA 9 on centering." |
+| Near the line | Doubtful | Precise, never hedged. | The headline stays a hard line; the margin line carries the nuance. | "Within 0.01 mm of the 10 line" |
+| An error | Interrupted, worried about lost work | Steady, three parts: what happened (and whether work is safe), why, how to fix. | No alarm words, no blame, never a dead end, always one action. Layout stays intact. | "Your scans didn't load. Your PC isn't answering. Check it's running, then try again." |
+| Empty | Idle, between jobs | Inviting. One route. | Say what is missing, then give the one next step. | "No confirmed cards yet. Measure a card on a scan and press Confirm card. It lands here." |
+| Success | Done, moving on | Quiet and short, past tense. | Two seconds, no praise, no emoji. | "Saved 14:02" |
+| Leaving or removing | Careful | Neutral and accurate. | State what is kept before what is lost. | "4 cards aren't measured yet. Your progress is saved." |
+
+**Word rules** (apply everywhere)
+- **User-facing words are "scan" and "card".** "Sheet" is internal vocabulary only: it never appears on screen ("Next scan", "Unfinished scans", "Stay on this scan", "This scan" in More). The verdict always sits under the label **Centering**, and the grade is always written "PSA 10 on centering" in sentences, so it never reads as a whole-card grade.
+- **American spelling** ("centering", "centered", "gray"): the Bench's existing words and PSA's. Sentence case. Digits for numbers. Times as hh:mm, 24-hour, as today. Units are "mm" with a non-breaking space before it.
+- **One verb for retry: "Try again"** (everywhere this spec says Retry, the label is Try again). One word for each thing: Confirm card, Re-confirm, Undo changes, Withdraw confirmation, Dismiss, Restore, Show all.
+- **Never in product copy:** exclamation marks, emoji, em dashes, "oops", "uh-oh", "error", "failed", "failure", "invalid", "warning", "wrong", "bad", "broken", "crashed", "problem", "fatal", "critical", "unfortunately", "sadly"; and for a card's result never "miss", "fail", "reject", "only" or "just". (A miss is a PSA 9 or lower, said in the same words as a 10.) "Can't" and "didn't" state a fact and are fine.
+- **Accessible names carry the same words**, plus whatever a shape or colour carries visually (statuses, the verdict pill, ⇄, ⋯).
+
+**The verdict, final wording** (both devices, Library tile uses the same strings)
+
+| Part | Copy | Notes |
+|---|---|---|
+| Label | **Centering** | Always present; caps are CSS. |
+| Ratio | `51.9 / 48.1` | The worse axis, one decimal, tabular. Judged unrounded. |
+| Tag | `L/R` or `T/B` (`T/R`, `L/B` for e-Reader) | Names the worse axis. |
+| Pill | `PSA 10` · `PSA 9` · `PSA 8` · `PSA 7` · `Below 7` | Accessible name: "Centering allows PSA 10"; for Below 7, "Centering is below PSA 7". |
+| Margin, a 10 | `0.30 mm before the 10 line` | Two decimals, so a 0.02 mm nudge always shows. |
+| Margin, anything else | `0.10 mm past the 10 line` | Same line for PSA 9, 8, 7 and below: always the distance to the 10 line. |
+| Margin, within rounding | `Within 0.01 mm of the 10 line` | Used when the distance rounds to 0.00 on either side. The pill still says which side (a ratio that shows 55.0 can be a 9). |
+| Other companies, line | `BGS 9.5¹  CGC 10¹  SGC n/a  TAG 10¹` + trailing › | Each item is the highest tier that company's front centering line allows. Below a company's lowest tier: `BGS under 9¹`, `CGC under 9¹`, `TAG under 8¹`. **SGC has a defined missing-data state until NEW #17 lands: `SGC n/a`** (no figure, no ¹, because there is nothing to approximate); the footnote says why. Once #17 lands SGC joins the line as `SGC 10¹` / `SGC under 9¹`. Every other item carries ¹ until its threshold is checked against that company's own page. Accessible name: "Other graders, approximate: BGS 9.5, CGC 10, TAG 10. SGC has no figures yet. Opens the comparison." |
+| Footnote (under the line) | `¹ Approximate. PSA's line is checked against PSA's own standard. The others aren't yet.` and, while #17 is open, `n/a: The Bench has no SGC figures yet.` | Always shown with the line, never a tooltip. Drop the ¹ from a company only after its threshold is verified, and the SGC sentence once #17 lands; both are copy changes, not layout changes. |
+| Both axes | `▸ L/R 56.2 / 43.8 · T/B 52.0 / 48.0` | The worse axis first, with ▸ and weight. |
+| Status | `Live · not confirmed` · `Confirmed 14:02` · `Changed since confirmed` | Caps via CSS. **One name for the Changed status: "Changed since confirmed".** Where room is tight (rail, strip, Library tile corner chip) the short form `Changed` is allowed, and its accessible name is always the full phrase. |
+| Changed footnote | `Library still shows PSA 10 on centering (confirmed 14:02)` | DESIGN.md's example strings now match (Phase 5 text-only edit), so a sentence never reads as a whole-card grade. |
+| Can't be scored | Heading `Can't be scored`. Reason `An edge of this card runs off the scan, so there's nothing to measure against.` Fix `Rescan with a little space around the card. If it was sideways, try Rotate 90°.` | Replaces rows 1 to 4. No pill. |
+| Analysing | No words in the numbers; status `Measuring…` | Placeholders per DESIGN.md. |
+| Notes: rebuilt edge | `Left edge rebuilt. It ran off the scan, so it's worked out from the right edge and the 63 mm card width. Read L/R as approximate.` | Top or bottom: "88 mm" and "T/B". Sits on that axis. |
+| Notes: frame not traced | `The print frame wasn't traced. The frame guides are placed by estimate, so set them by eye.` | |
+| Notes: image quality (photos) | `Photo quality may affect this reading. {what was found}. Check the guides closely, or rescan flat.` | The `{what was found}` clauses are the app's existing ones. |
+
+**Compare graders** (dialog on desktop, sheet on phone)
+- Title: `Front centering across graders`. Sub: `This card: 51.9 / 48.1 on L/R.` Close: `Close`.
+- **Per-grader rows.** One group per company, headed by its full name (`PSA`, `Beckett (BGS)¹`, `CGC¹`, `TAG¹`, `SGC`). Each row reads `{grade} {tier label}` · `Front {line} or better` · `Back {figure} (for reference)` · this card's result against that line: `This card is inside by 0.30 mm` or `This card is past by 0.10 mm`. The tier's one-sentence note from the app follows in `--text-sm`. Every BGS, CGC and TAG group head carries ¹ and its rows read `approximate` in their accessible names; the PSA group carries no marker. The SGC group reads `No figures yet. The Bench doesn't have SGC's centering lines yet.` with no rows (until NEW #17 lands).
+- Footnote: `This view covers front centering. Corners, surface and edges aren't assessed, so a tier here is the most centering allows, not a prediction. ¹ Approximate: these companies' centering lines aren't confirmed against their own pages yet, and Beckett has never published one exact table. PSA's line is checked against PSA's own standard.`
+
+**Shared patterns, final copy**
+
+| Pattern | Copy |
+|---|---|
+| Saved stamp | `Saving…` · `Saved 14:02` · `Saved on your phone 14:02` (on the PC) / `Saved on your PC 14:02` (on the phone) · `Not saved · Try again` · offline: `Not saved · will retry`. The stamp is short by design (header room), so each form carries its why and fix in a second place that shows at the same time: a save that failed while connected adds a note under the header, `Not saved. Your PC didn't accept the save, so these edits exist only on this page. Try again, and keep this page open.` (closing or reloading loses them); offline, the connection banner below is that place, and the stamp's accessible description reads `Not saved. Can't reach your PC. It retries every 5 seconds while this page stays open.` |
+| Connection banner (what, why, fix) | `Can't reach your PC since 14:02. It may be asleep or off the Wi-Fi: wake it, then try again. Edits are held, but closing or reloading this page loses them.` Buttons: `Try again`, `Help`. With no held edits the last sentence is dropped. |
+| Banner states | Loading `Trying…` · still down `Still can't reach it at 14:05. Check the PC is on and on the Wi-Fi, then try again.` · back `Back online · edits saved` (2 s) |
+| Disabled reasons | `Analysing the scan…` · `Pick a side first` (phone) / `Pick a guide first` (desktop) · `Opening card 4` · `Nothing to reset` · `Nothing waiting` · `Nothing to export yet` · `Loading cards` |
+| Generic loading | `Loading…` (only where no better word exists); otherwise the verb: `Copying 2 of 5`, `Turning the card…`, `Exporting…`, `Confirming…` |
+| Toast limits | At most two lines (about 80 characters on a phone); an action toast keeps its action's word (`Undo`, `Go back`, `Return`, `Try again`). |
+
+**Buttons and labels, master list** (one label per action; ≤ 24 characters unless two-line)
+Home · Scan · Library · Open on your phone · Choose from your gallery · Upload more · Unfinished scans · Continue · Dismiss · Restore · Show dismissed (2) · Hide dismissed · Confirm card · Re-confirm · Confirmed 14:02 · Undo changes · Withdraw confirmation · Rotate 90° · Straighten · Flaw overlay · e-Reader card · Reset guides · Re-detect scan · Next scan · Stay · Leave for Unfinished / Library / Home · Stay on this scan · Back to Unfinished scans · Back to Library · Export CSV · Export JSON · Export report image · Show all · Go to Scan · Go to Library · Sort · More · Compare graders · How guides move · Got it · Copy · Copied · Done · Close · Try again · Help · Undo · Go back · Return · Details.
+
 ---
 
 ### 1. Home
@@ -351,10 +425,25 @@ Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans,
 
 | State | Desktop | Phone |
 |---|---|---|
-| Loading | Doors draw at once; counts show as fixed-width placeholders and fill in. | Same. The connection row reads "Connecting". |
+| Loading | Doors draw at once; counts show as fixed-width placeholders and fill in. No words, so the layout doesn't shift while counts arrive. | Same. The connection row reads "Connecting". |
 | Success | Both counts and the next-step line are shown. | Same, plus the connected row; the first-arrival notice shows once. |
 | Error | Server stopped while the page was open: the connection banner appears; doors stay usable; counts read as unknown, not zero. | PC unreachable: the connection banner appears. If nothing has loaded yet this session, the Phone connect "can't reach" takeover shows instead (6b). |
 | Empty | First run: Scan count shows nothing waiting (samples offered if present); Library shows no confirmed cards; the next-step line points to Scan. Counts read "0", never blank. | Same. The Scan door leads to Scan, where adding scans is explained as a PC task. |
+
+**Copy (Phase 5): Home**
+
+| Element | Copy |
+|---|---|
+| Next-step line (one, by state) | First run: `Add a scan to measure your first card.` · Waiting: `3 scans waiting, 1 started.` (`1 scan waiting.`) · Only samples: `Only sample scans so far. Add your own to begin.` · Nothing waiting: `All caught up. Open the Library, or add more scans.` · **Everything confirmed:** `Everything's confirmed. Your PSA 10s on centering are in the Library.` (with none yet: `Everything's confirmed. None are PSA 10 on centering yet.`) · Counts unknown: `Can't read your counts right now.` |
+| Scan door | Label `Scan`. Purpose `Add scans and measure your cards.` Count `3 waiting · 1 started` · none `Nothing waiting` · samples `Sample scans only` · unknown `Count unavailable` |
+| Library door | Label `Library`. Purpose `Your confirmed cards, with their centering results.` Count `42 cards · 12 PSA 10 on centering` · none `0 cards · 0 PSA 10 on centering` (the count wraps to two lines in the door on a phone) · unknown `Count unavailable` |
+| Secondary link | `Open on your phone` |
+| Footer | `Reading scans from {scans folder path}`. Learning note `Tuned from 18 confirmed cards` + `Details` (opens `Current tuned numbers`); none yet `Not tuned yet. It learns from the cards you confirm.` |
+| Phone connection row | `Connected to your PC` · loading `Connecting…` · down `Can't reach your PC · Help` |
+| First-arrival notice | `Your phone is connected. Scans and saves stay on your PC.` Close: accessible name `Dismiss` |
+| Error (banner) | The shared connection banner. Doors stay usable; counts read `Count unavailable`, never 0. |
+| Success | The copy is the next-step line and the counts above. There is no toast by design: the page is itself the confirmation, and a toast on arrival would be noise. |
+| Empty | The first-run line above; counts read `0`, never blank. |
 
 ---
 
@@ -399,6 +488,22 @@ Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans,
 | Error | Some files aren't images: they are skipped and the note says how many; the rest still upload. Upload failed (server): an inline note with Retry; the picked files are held while the page stays open. | PC unreachable: the connection banner appears. |
 | Empty | Nothing waiting: the Unfinished door says so and is disabled with that reason. Choose from your gallery stays the primary. | Nothing waiting: the door is hidden and a note says nothing is waiting; **Go to Library** is the one primary. |
 | Drag-over (desktop only) | A file dragged over the drop zone marks it as ready. Non-file drags are ignored. | N/A: no drag and drop on a phone. |
+
+**Copy (Phase 5): Scan**
+
+| Element | Copy |
+|---|---|
+| Title | `Scan` |
+| Drop block (desktop, primary) | Label `Choose from your gallery`. Line 1 `Pick scans or photos, or drop them here. JPG, PNG and TIFF work.` Line 2 `They're copied into uploads/ on this PC and never leave it.` |
+| Drag-over | `Drop to add 3 scans` (unknown count: `Drop to add scans`) |
+| Uploading | `Copying 2 of 5` |
+| Unfinished scans door | Label `Unfinished scans`. Count `3 waiting` plus the newest three thumbnails. Empty (desktop, disabled with its reason): `Nothing waiting` |
+| Phone: unavailable block | Label `Choose from your gallery`, reason on its face: `Available on your PC. Open the Bench there, pick your scans, and they'll show up here.` |
+| Phone: empty | `Nothing waiting. Add new scans on your PC.` Primary `Go to Library` |
+| Success | Desktop: toast on landing in Unfinished scans, `5 scans added` (`1 scan added`). Phone: the door's count line, `3 waiting`, is the copy. No toast by design: the phone adds no scans in v1 and the count is the state. |
+| Error: some files not images | `2 files weren't added because they aren't images. The other 3 were. Pick image files (JPG, PNG or TIFF) for the rest.` |
+| Error: upload didn't finish | `Your scans weren't added. Your PC stopped answering while they copied. Your files are still picked here: check the Bench is running, then try again.` Button `Try again` |
+| Error: PC unreachable (phone) | The shared connection banner. |
 
 ---
 
@@ -459,6 +564,27 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
 | Success | Grid with a state on every tile; just-uploaded tiles are marked. Dismiss shows an Undo toast; Restore is instant. | Same. |
 | Error | List can't load: banner plus Retry, layout intact. One sheet's image won't load: that tile shows a note and Retry; the others are unaffected. | Same, using the connection banner when the PC is unreachable. |
 | Empty | Everything's done: says so. Choose from your gallery is primary, with Library as secondary (Flow 1 Empty). Show dismissed stays if any exist. | Everything's done: says new scans are added on the PC. **Go to Library** is the one primary. |
+
+**Copy (Phase 5): Unfinished scans**
+
+| Element | Copy |
+|---|---|
+| Title and summary | `Unfinished scans` · `4 scans · 1 started · 2 finished` |
+| Continue (primary) | Label `Continue`, second line the scan and card: `scan_0042 · card 3` (name middle-truncated) |
+| Upload more (desktop) | `Upload more` |
+| Tile state chips | `New` · `Analysing` · `Started` · `2 of 4 done` · `Sample` · `Can't load` |
+| Tile meta | `Saved 14:02 · Uploaded` · source words `Uploaded`, `Scans folder`, `Sample` |
+| Dismiss / Restore | `Dismiss` · `Restore` · rows `Show dismissed (2)` / `Hide dismissed` |
+| Toasts | After Dismiss `Dismissed scan_0042` + `Undo` · after Restore `Restored scan_0042` |
+| Phone row ⋯ | Accessible name `More for scan_0042`; items `Dismiss` / `Restore` |
+| Phone back | Accessible name `Back to Scan` (label shows `Scan`) |
+| Loading | Skeletons, no words by design: they hold the layout while the list loads, and a status line would only flash. |
+| Success | The grid with a state on every tile; just-uploaded tiles carry `New` |
+| Error: list | `Your scans didn't load. Your PC isn't answering. Check it's running, then try again.` Button `Try again` (phone: the shared connection banner) |
+| Error: one tile | `Image won't load. The file may have moved. Try again, or check the folder.` Button `Try again` (quiet, inside the tile) |
+| Empty (desktop) | `Everything's done.` `No scans are waiting. Add more, or see your confirmed cards in the Library.` Primary `Choose from your gallery`, secondary `Library` |
+| Empty (phone) | `Everything's done.` `Add new scans on your PC.` Primary `Go to Library` |
+| Empty, never any scan | `No scans yet.` `Add some to get started.` (desktop primary `Choose from your gallery`; phone primary `Go to Library`) |
 
 ---
 
@@ -877,6 +1003,48 @@ Columns are the 8 states.
 | Can't be scored (per card) | The card is shown with its cut-off edge. The verdict is replaced by the reason (an edge runs off the scan) and what to do (rescan with a margin), with Rotate 90° in case orientation was the cause. Confirm is disabled with the reason; auto-advance skips the card. | Same. |
 | Landscape | N/A: desktop has no orientation state; narrow windows follow the breakpoints. | Side-column layout (4b); same rules. |
 
+**Copy (Phase 5): Measuring screen**
+
+The verdict, Compare graders, notes and Can't-be-scored wording are in "Words: voice, tone and shared copy". The rest:
+
+| Element | Copy |
+|---|---|
+| Header, desktop | `Back to Unfinished scans` / `Back to Library` · `scan_0042` · `Card 3 of 9 · 5 of 8 done` · Saved stamp |
+| Header, phone | Back `Unfinished` / `Library` · centre `Card 3 of 9` + the card's status in words · second line `scan_0042 · Saved 14:02` · More (accessible name `More`) |
+| Count wording | The count is of cards the Bench found. Desktop rail head `Cards found: 9`; phone strip sheet title `Cards found on this scan`; accessible names `Card 3 of 9 found`, `5 of 8 found cards done`. Visible `5 of 8 done` is unchanged to fit its 64 pt target. |
+| Missing a card? | The Bench can't know about a card it never found, so the line sits where a user comparing the scan to the rail would look: the foot of the desktop rail, the foot of the phone strip sheet, and under the sheet-complete summary. `Found 9 cards on this scan. Missing one? A card touching the scan edge or another card can be skipped. Rescan with space around each card, or try Re-detect scan.` Action `Re-detect scan`. |
+| Card status words | `Not checked` · `Measuring` · `Needs guides` · `Rebuilt edge` · `Confirmed · Centering PSA 10` (accessible name `Confirmed, centering PSA 10`) · `Changed` (short form; accessible name `Changed since confirmed`) · `Can't be scored` · current marker accessible name `Current card` |
+| Sheet menu (desktop) | `Undo changes` · `Withdraw confirmation` · `Re-detect scan` · `Export CSV` · `Export JSON` · `Export report image` (under the group head `This scan`) · `Next scan…` |
+| More sheet (phone), group heads | `This card` · `View` · `This scan` · `Help` |
+| More sheet rows | `Rotate 90°` · `Straighten guides` · `e-Reader card` · `Compare graders` · `Undo changes` · `Withdraw confirmation` · `Flaw overlay` · `Controls on the left` · `Re-detect scan` · `Export CSV` · `Export JSON` · `Export report image` (all under `This scan`) · `Next scan…` · `How guides move` · `Reset guides` |
+| Tools row | `Rotate 90°` · `Straighten` with `−0.50°` / `+0.00°` · `Flaw overlay` · `e-Reader card` · `Reset guides` |
+| Nudge and dock, accessible names | `Move left 0.2 mm`, `Move left 0.02 mm`, `Move right 0.02 mm`, `Move right 0.2 mm` (up and down for horizontal guides) · phone steps `Fine 0.02 mm` / `Coarse 0.2 mm` · switch `Switch to cut edge` / `Switch to print frame` · straighten mode segments `0.05°` / `0.5°`, switch slot `Done` |
+| Guide names (the eight) | `Left cut edge`, `Left print frame`, `Top cut edge`, `Top print frame`, `Right print frame`, `Right cut edge`, `Bottom print frame`, `Bottom cut edge`; each adds its border, `2.14 mm` |
+| Chip, readout, loupe caption | `Left · print frame · 2.14 mm` · with two close lines add `⇄ switches line` · none active `Pick a side` |
+| Borders row | `Borders · L 2.14 · R 2.31 · T 3.02 · B 2.98 mm` |
+| Keyboard hint (active axis only) | `← → move 0.02 mm. Shift + ← → move 0.2 mm. Tab picks the next guide. Ctrl + Enter confirms.` (↑ ↓ for horizontal guides) |
+| Limit | `At the limit: the print frame can't cross the cut edge.` · straighten `At 15°, the most it can turn.` |
+| Confirm card | Idle `Confirm card` · saving `Confirming…` · Changed `Re-confirm` · confirmed `Confirmed 14:02` (not pressable) · guard `Opening card 4` · busy `Analysing the scan…` · can't be scored `Can't confirm: this card can't be scored` |
+| Confirm success toast (from Scan) | A 10: `Lovely. Card 3 is a PSA 10 on centering.` · anything else: `Card 3 confirmed. PSA 9 on centering.` · action `Go back` |
+| Confirm: didn't save | `Confirmed here, but not saved yet. Your PC isn't answering. It's kept and retried while this page stays open; closing or reloading loses it.` Stamp `Not saved · Try again` |
+| Undo toasts (6 s, `Undo`) | Reset `Guides reset.` · Rotate `Card turned 90°. Guides you placed by hand were reset.` · Withdraw `Confirmation withdrawn. Card 3 is out of the Library.` · Dismiss as in Unfinished scans · after undo `Undone.` (2 s) |
+| Changed-card step | Title `This card has changed`. Body `The Library still shows PSA 10 on centering (confirmed 14:02). Re-confirm to save the new values, or undo to go back to them.` Buttons `Re-confirm` (primary), `Undo changes`, `Stay`. Outcome toasts `Card 3 re-confirmed: PSA 9 on centering.` / `Card 3 is back to its confirmed values.` |
+| Leave step | Title `Leave this scan?` Body `4 cards aren't measured yet. Everything's saved, so you can pick them up later.` (unsaved: `2 changes aren't saved yet. They keep retrying while this page stays open; closing it loses them.`) Buttons `Stay` (primary), `Leave for Unfinished` / `Leave for Library` / `Leave for Home`; Next-scan path: `Next scan: scan_0043` |
+| After a system back (toast, `Return`) | `scan_0042: 4 cards aren't measured yet.` · Changed card: `Card 3 changed and isn't re-confirmed. The Library keeps its confirmed values.` |
+| Sheet complete | Heading `Scan complete` (nothing else waiting: `All scans done`). Summary `8 confirmed · 1 can't be scored · 3 PSA 10 on centering` (wraps to a second line when long). Second line: with 10s `3 cards are PSA 10 on centering.` · with none `None are PSA 10 on centering on this scan.` Primary two-line `Next scan` / `scan_0043 · 9 cards`, or `Home`. Secondary `Back to Unfinished scans` / `Library`. Phone close `Stay on this scan`; desktop close accessible name `Close` |
+| First-use hint (phone) | Title `How guides move`. `1. Tap a side of the card to pick it.` `2. Drag anywhere on that side. The line moves with your finger, not to it.` `3. ⇄ switches between the cut edge and the print frame.` Button `Got it` |
+| Re-detect / export toasts | `Scan re-detected. Your guides were kept.` · `Wrote results/scan_0042.csv` (4 s) · loading `Exporting…` |
+| Loading | `Analysing the scan: found 6 cards, measured 3.` · restoring `Restoring your saved guides…` · rotate `Turning the card…` · undo of a rotate `Turning back…` · controls disabled reason `Analysing the scan…` |
+| Error: scan won't open | Heading `This scan didn't open`. `The image couldn't be read. It may be damaged, or no longer in its folder. Try again, or go back and pick another scan.` Buttons `Try again` (primary), `Back`. Still failing: `Still didn't open at 14:05.` added in front |
+| Error: no cards found | Heading `No cards found in this scan`. `The cards may touch the scan edge or each other, or be too close to the background's color. Rescan with the cards spaced apart, then add it again, or try Re-detect.` Primary `Re-detect scan`, secondary `Back` |
+| Error: scan missing (Library card) | `The scan for this card isn't on this PC. Its result is saved, but the picture isn't. Copy scan_0042.png into the scans folder, then reopen the card.` The card opens as far as it can; the Library tile says `Scan not on this PC`. |
+| Error: rotate / undo of a rotate | `The card didn't turn. Your PC stopped answering. It's as it was: try again.` Button `Try again` |
+| Error: re-detect | `The scan wasn't re-detected. Your PC stopped answering. Your guides are as they were: try again.` |
+| Error: export | `The file wasn't written. The results folder may be locked, for example if the file is open in another program. Close it, then try again.` Button `Try again` |
+| Error: Re-confirm didn't save | `Not re-confirmed. Your PC isn't answering. The Library still shows PSA 10 on centering (confirmed 14:02): try again.` Button `Try again` |
+| Empty: no saved state | `No saved guides were found for this card, so it opened fresh. Place the guides, then confirm.` |
+| Empty: nothing could be scored | Each card shows `Can't be scored` with its reason; the Leave step does not ask. |
+
 ---
 
 ### 5. Library
@@ -941,6 +1109,23 @@ Columns are the 8 states.
 | Error | Library can't load: banner plus Retry, layout intact. Export failed: toast with Retry. Missing-scan tiles as above. | Same; connection banner when the PC is unreachable. |
 | Empty | **Empty Library:** no confirmed cards, with one route to Scan. **Filtered-empty:** no confirmed card cleared the PSA 10 line (or the chosen ceiling), with **Show all**. Neither is treated as an error. | Same. |
 
+**Copy (Phase 5): Library**
+
+| Element | Copy |
+|---|---|
+| Title, sub, count | `Library` · `Centering results for the cards you've confirmed.` · `42 cards · 12 PSA 10 on centering` (filtered `12 of 42`) |
+| Export CSV | Label `Export CSV`. Note `Writes results/library-centering.csv with the whole Library, not just this filter.` Phone: row in More, second line `Saved on your PC` |
+| Filter | Caps label `Centering` over the chips `PSA 10 · 12`, `PSA 9 · 20`, `PSA 8 · 6`, `PSA 7 · 2`, `Below 7 · 2`, `All · 42` |
+| Sort | Button `Sort`. Options `Newest first` · `Best centered first` · `Worst centered first`. Footnote under the header `Sorted by the worse axis.` |
+| Tile | Caps label `Centering` (one `--text-xs` line, so the tile is a line taller), then ratio + tag + pill, then `0.30 mm before the 10 line`, then `L/R 51.9 / 48.1 · T/B 53.4 / 46.6`, then `Confirmed 14 Nov · scan_0042 · card 3`. Changed chip `Changed` (short form; accessible name `Changed since confirmed`). PSA 10 stamp `PSA 10` |
+| Loading | `Loading cards` (chips inert, this is their reason) |
+| Success | The grid and the count; export toast `Wrote results/library-centering.csv (42 cards)` · phone `Saved on your PC: results/library-centering.csv` (4 s) |
+| Error: Library | `Your Library didn't load. Your PC isn't answering. Check it's running, then try again.` Button `Try again` |
+| Error: export | `The CSV wasn't written. The file may be open in another program. Close it, then try again.` Toast action `Try again` |
+| Error: scan missing (tile) | Note on the tile `Scan not on this PC`; opening it: `Can't open this card. scan_0042.png isn't on this PC. Copy it into the scans folder.` The result and filters are unaffected. |
+| Empty Library | `No confirmed cards yet.` `Measure a card on a scan and press Confirm card. It lands here.` Primary `Go to Scan`. Export disabled, reason `Nothing to export yet` |
+| Filtered-empty | `No confirmed cards at PSA 10 on centering.` (names the active filter: `…at PSA 9 on centering.`) `42 cards are confirmed in all.` Primary `Show all` |
+
 ---
 
 ### 6. Phone connect
@@ -988,6 +1173,125 @@ Columns are the 8 states.
 | Success | QR and address shown; then the phone-connected status (NEW). | Reached by the takeover or by Try again: once connected, it returns after about 1 s to where the user was (or Home), and held edits are saved and the stamp says so. **Opened by the user while already connected** (Home's connection row, the banner's Help): no auto-return; it stays, showing Connected, until the user presses Done or Back. |
 | Error | **No usable network address** (offline, or only this PC's own address): no QR, the reason, and the fix (join Wi-Fi). **The Bench listens only on this PC** (it binds 127.0.0.1 today): explained, with the fix of restarting with phone access on (**NEW:** a LAN-binding option in `run.ps1` / `server.py`). **Copy failed:** note, with the address still selectable. | **Can't reach your PC** (the plan's dirty case): checklist plus Try again (primary). When opened from a screen, Back returns there, still offline, with held edits kept. **PC answered but the Bench didn't:** says to restart the Bench on the PC. |
 | Empty | No phone connected yet; the code stays valid. | N/A: a phone that arrives connected lands on Home; this screen only shows when there is something to fix or the user asks. |
+
+**Copy (Phase 5): Phone connect**
+
+| Element | Copy |
+|---|---|
+| Desktop title | `Open on your phone` |
+| Desktop body | `Scan this code with your phone's camera.` · address (selectable) + `Copy` |
+| Checklist (both devices) | Heading `Before you scan` (phone: `Try this`). `Your phone is on the same Wi-Fi as this PC.` `This PC is awake.` `The Bench is running.` `The first time, allow it through the Windows firewall when asked.` |
+| Status | Empty `No phone has connected yet. The code stays valid.` · connected `Phone connected 14:02` · loading in the QR square `Finding your PC's address` |
+| Other addresses | `Other addresses` (disclosure), radio list; helper `Pick the one your phone's Wi-Fi uses.` |
+| Copy | `Copy` → `Copied` (2 s) · desktop failure `Couldn't copy: this browser blocked the clipboard. Select the address instead.` · phone failure `Couldn't copy: this browser blocked the clipboard. Press and hold the address to select it.` |
+| Done / Try again | `Done` (primary when connected or on desktop) · `Try again` (primary while unreachable) · `Trying…` |
+| Phone headline | Connected `Connected to your PC` + `Last contact 14:02.` · down `Can't reach your PC` + `Last contact 14:02.` (takeover, none yet: `Your PC didn't answer.`) |
+| Phone address row | `Address: http://192.168.1.20:8787` + `Copy` |
+| Held edits note | `Your edits since 14:01 are waiting. Keep this page open and they'll save when your PC answers. Closing or reloading it loses them.` |
+| Success | Auto-return after about 1 s with `Connected.`; stamp then reads `Saved 14:03` · opened while already connected: stays on `Connected to your PC` until `Done` or Back |
+| Error: PC unreachable (phone) | `Can't reach your PC. It may be asleep, off this Wi-Fi, or the Bench may have stopped. Work through the list, then try again.` Primary `Try again`; Back `Back to Home` (names its origin) |
+| Error: PC answered, Bench didn't | `Your PC answered, but the Bench didn't. It may have stopped. Start it again on the PC, then try again.` |
+| Error: no network address (desktop) | Heading `No network address found`. `This PC doesn't seem to be on a network, so a phone has nothing to connect to. Join your home Wi-Fi, then open this again.` No QR; `Done` stays primary |
+| Error: Bench listens only on this PC | Heading `Phones can't reach the Bench yet`. `It's set to answer only on this PC. Restart it with phone access turned on, then open this again.` (The restart option is NEW app work, item 8.) |
+| Empty (desktop) | `No phone has connected yet. The code stays valid.` |
+| Empty (phone) | No words, by design: a phone that arrives connected lands on Home, and this screen opens only to fix something or when the user asks. Opened with nothing to fix, it shows the Connected state above (`Connected to your PC`), which is its empty copy. |
+
+### Words: checks and notes (Phase 5)
+
+**Error register: what happened, why, how to fix** (DW-5.2). Every error string in the Copy blocks above is listed here split into its three parts. Compact forms (tiles, toasts) keep all three in one or two short sentences. No error string uses an alarm word, blames the user, or ends without an action.
+
+| # | Where | What happened | Why | How to fix |
+|---|---|---|---|---|
+| E1 | Connection banner (any screen) | Can't reach your PC since 14:02 | It may be asleep or off the Wi-Fi | Wake it, then Try again (Help opens the checklist); edits are held while the page stays open |
+| E2 | Scan: some files | 2 files weren't added | They aren't images | Pick JPG, PNG or TIFF; the other 3 were added |
+| E3 | Scan: upload | Your scans weren't added | Your PC stopped answering while they copied | Files stay picked; check the Bench is running, Try again |
+| E4 | Unfinished: list | Your scans didn't load | Your PC isn't answering | Check it's running, Try again |
+| E5 | Unfinished: one tile | Image won't load | The file may have moved | Try again, or check the folder |
+| E6 | Measuring: scan won't open | This scan didn't open | The image couldn't be read; damaged or no longer in its folder | Try again, or go back and pick another scan |
+| E7 | Measuring: no cards found | No cards found in this scan | Cards may touch the edge or each other, or match the background | Rescan with the cards spaced apart, or Re-detect scan |
+| E8 | Measuring / Library: scan missing | The scan for this card isn't on this PC | The result came over before the picture did | Copy scan_0042.png into the scans folder, reopen the card |
+| E9 | Measuring: Confirm didn't save | Confirmed here, but not saved yet | Your PC isn't answering | Nothing to do: it's kept and retried while the page stays open; Try again on the stamp |
+| E10 | Measuring: rotate | The card didn't turn | Your PC stopped answering | It's as it was; Try again |
+| E11 | Measuring: re-detect | The scan wasn't re-detected | Your PC stopped answering | Guides are as they were; Try again |
+| E12 | Measuring: export | The file wasn't written | The results folder may be locked, for example a file open in another program | Close it, Try again |
+| E13 | Measuring: Re-confirm | Not re-confirmed | Your PC isn't answering | The Library still shows the old value; Try again |
+| E14 | Library: load | Your Library didn't load | Your PC isn't answering | Check it's running, Try again |
+| E15 | Library: export | The CSV wasn't written | The file may be open in another program | Close it, Try again |
+| E16 | Library: tile, scan missing | Can't open this card | scan_0042.png isn't on this PC | Copy it into the scans folder |
+| E17 | Phone connect: unreachable | Can't reach your PC | Asleep, off this Wi-Fi, or the Bench stopped | Work through the list, Try again |
+| E18 | Phone connect: Bench down | Your PC answered, but the Bench didn't | It may have stopped | Start it again on the PC, Try again |
+| E19 | Phone connect: no address | No network address found | This PC doesn't seem to be on a network | Join your home Wi-Fi, open this again |
+| E20 | Phone connect: local only | Phones can't reach the Bench yet | It's set to answer only on this PC | Restart it with phone access on, open this again |
+| E21 | Phone connect: copy | Couldn't copy | The browser blocked the clipboard | Select the address (desktop) or press and hold it (phone) |
+| E22 | Home: counts | Can't read your counts right now | Your PC isn't answering (banner explains) | Banner's Try again; doors stay usable |
+| E24 | Measuring: a card not found among others | Found 9 cards on this scan, and one may be missing | A card touching the scan edge or another card can be skipped | Rescan with space around each card, or Re-detect scan |
+| E23 | Stage limit (not an error) | At the limit | The frame can't cross the cut edge, or 15° is the most a card can turn | Move the other way |
+
+**Non-error states that must not read as errors.** A miss (PSA 9 and below), Can't be scored, Needs guides, Rebuilt edge, Changed, an empty Library and a filtered-empty Library are information. They use the same sentence shape as a 10 and none of the E-words.
+
+**Deceptive-patterns scan of the miss and error copy** (Brignull taxonomy; each category walked against the copy)
+
+| Category | Where checked | Result |
+|---|---|---|
+| Confirmshaming (guilt-tripping the opt-out) | Leave step (`Stay` / `Leave for Library`), Changed-card step (`Re-confirm` / `Undo changes` / `Stay`), Withdraw confirmation, Dismiss, filtered-empty | Clear. Every option is named for what it does; none says "No thanks, I don't want…". The Leave step states first that progress is saved. |
+| Shaming a miss | Verdict, toast, tile, Library filter, sheet-complete second line | Clear. A miss uses the sentence shape of a 10, never "miss", "fail", "only", "just", "unfortunately". The sheet-complete line for no 10s is `None are PSA 10 on centering on this scan.` Gladness is a soft word at a 10 only. **Accepted asymmetry (Minor):** a 10 gets `Lovely.` and the sparkle and a miss does not. Rationale: the miss is stated at equal size and weight, with its margin; nothing implies it should have been better, and the praise is of the result, not of the owner. |
+| False urgency or scarcity | Connection banner, errors | Clear. No countdowns or "act now". The only time claim is true: edits are held while the page stays open. |
+| Trick wording, hidden information | Other-companies line | Clear. Approximate figures are marked ¹ with the footnote visible and the same size on every company; the PSA figure is the only unmarked one because it is the only one verified. |
+| Friction asymmetry | Withdraw, Dismiss, Leave | Clear. Each has an Undo or a Stay of equal weight and the same number of taps as the action itself. |
+| Nagging, forced action | Errors, banners | Clear. The page layout stays intact; nothing blocks Back; the phone retries by itself and says so. |
+| Disguised ads, hidden costs, sneak-into-basket | Whole app | Not applicable: no sales, no accounts, no data leaving the PC. |
+| Obstruction of help | Errors | Clear. Every error names its next action; Help is always reachable. |
+
+**Where the copy outgrows a component's room (for the implementer and the mock)**
+- **Pill:** `Below 7` is one character longer than `PSA 10`. On a 390 pt phone the rank-1 row has room (about 346 of 358 pt); on a 375 pt phone it overflows by about 5 pt, so check at the mock and, if needed, set the pill's text to `<7` with the accessible name `Centering is below PSA 7`.
+- **Margin line:** the longest string is `12.40 mm past the 10 line` (25 characters, one line on a phone). `Within 0.01 mm of the 10 line` was chosen over a longer "less than" form so it still fits beside the expand chevron.
+- **Other-companies line:** four items fit one line at about 230 pt; the worst case (`BGS under 9¹ CGC under 9¹ SGC n/a TAG under 8¹`) wraps by whole items, as DESIGN.md allows. The footnote is about 130 characters and takes two lines at `--text-xs` on a phone.
+- **Connection banner:** about 150 characters; four lines on a 358 pt phone. It now carries the what, why, fix and the held-edit loss, and it is the one place the loss is stated up front, so it is not shortened. This is the longest banner copy; shortening it would drop the "why" or the "fix".
+- **Toasts:** all at most 50 characters except the 10 toast (`Lovely. Card 3 is a PSA 10 on centering.`, 40) and the rotate undo (`Card turned 90°. Guides you placed by hand were reset.`, 55); both fit two lines beside a 44 pt action. Scan names in toasts middle-truncate.
+- **Strip count:** `5 of 8 done` is about 72 pt at `--text-sm`, above the 64 pt minimum target; the button grows to fit.
+- **Sheet-complete Next scan:** two lines (`Next scan` / `scan_0043 · 9 cards`) so a long name truncates on line 2 and the label stays short.
+- **Tile margin (phone Library, half-width):** `0.30 mm before the 10 line` wraps to two lines in a 170 pt tile; tile height must allow it.
+- **Chips and tile chips:** all at most 12 characters (`Below 7 · 2`, `2 of 4 done`).
+- **App work this copy needs (added to NEW):** SGC's centering thresholds, which the current Compare graders view does not have (item 17; until then the line shows `SGC n/a` and the footnote says why); a phone-access restart option whose name is not yet set (item 8).
+
+**Done-when traceability**
+
+| DW | Evidence |
+|---|---|
+| DW-5.1 | Every screen has a **Copy (Phase 5)** block directly after its States (Home, Scan, Unfinished scans, Measuring screen, Library, Phone connect), covering labels, loading, success, error and empty copy; the verdict, Compare graders, notes, shared patterns and buttons are in the shared section. Presence check: six Copy blocks plus the shared section. Three states with no new string (Home success, Scan phone success, Phone connect phone Empty) carry an explicit by-design exemption with its reason. |
+| DW-5.2 | The error register above: 24 rows, each split into what, why and fix, and a banned-word scan of every Copy block (run at build time, no hits). |
+| DW-5.3 | The builder's self-pass: the heuristic walk and deceptive-patterns scan above, with no Critical and the Minor asymmetry accepted with its rationale. The formal design-review-agent pass is the phase's REVIEW gate, run by the orchestrator. |
+
+**Phase 5 review, attempt 1: how each finding was resolved**
+
+| Finding | Severity | Resolution |
+|---|---|---|
+| Grades written without "on centering" in sentences and counts | Critical | Every sentence and count now reads "PSA 10 on centering": Home's everything-confirmed line, the Library door and page counts, the sheet-complete summary, the Changed footnote and body, the Re-confirm toast and error, the filtered-empty line. The Library tile and the rail/strip status gain the Centering label (`Confirmed · Centering PSA 10`). Bare `PSA N` remains only as a pill, a stamp, or a chip under a Centering label. A scan of all Copy strings confirms it. |
+| "Couldn't copy" lacked the why | Major | The shipped strings now say `Couldn't copy: this browser blocked the clipboard.` plus the fix, on both devices (matches E21). |
+| Home success, Scan phone success, Phone connect phone Empty had no words | Major | Each now states its copy or an explicit by-design exemption with the reason (Home: the next-step line and counts, no toast; Scan phone: the door's count, no toast; Phone connect phone Empty: shows Connected, no separate empty copy). |
+| Export named four ways | Minor | `Export CSV`, `Export JSON`, `Export report image`, scoped by the group head `This scan` (Library: `Export CSV`, scoped by its note). |
+| Two names for Changed | Minor | "Changed since confirmed" is the name; the short chip `Changed` is allowed in the rail, strip and tile corner, with the full phrase as its accessible name. |
+| `Leave for Unfinished scans` was 26 characters | Minor | `Leave for Unfinished` (20). |
+| "10" used as a verb | Minor | `3 cards are PSA 10 on centering.` |
+
+**Phase 5 review, attempt 2: how each finding was resolved**
+
+| Finding | Severity | Resolution |
+|---|---|---|
+| Stamp errors lack a why; still-down banner lacks a fix | Major | The stamp stays short for its header room; a note under the header (save failed while connected) and the connection banner (offline) carry the why and fix, and the stamp's accessible description repeats them. Still-down now ends `Check the PC is on and on the Wi-Fi, then try again.` |
+| Held-edit loss not stated | Major | Stated in the banner, the held-edits note, the Leave step's unsaved line and the Confirm-didn't-save string: closing or reloading loses them (matches Flow 1). |
+| Calm sample broke the on-centering rule | Major | Samples swept: `PSA 9 on centering. 0.10 mm past the 10 line.`; the live sample now leads with `Centering`. |
+| SGC shown with no source | Major | Chosen: a defined missing-data state, `SGC n/a`, no ¹, footnote `n/a: The Bench has no SGC figures yet.`, an SGC group in Compare graders saying the same; applied in the line, accessible name, dialog and length notes. |
+| A single card not found among others | Major | Counts are labelled as found cards (rail head, strip sheet title, accessible names); a `Missing a card?` line sits at the foot of the rail and strip sheet and under the sheet-complete summary, with `Re-detect scan`; register row E24. |
+| Leave step nags | Minor | Accepted with rationale. The step exists because Back and the top-bar links are easy mis-taps that would silently skip cards (N7), it costs one tap, and Stay is primary only to honour "one primary". The copy now carries no pressure: `Everything's saved, so you can pick them up later.` |
+| Compare graders rows had no copy | Minor | Per-grader row copy and the ¹ rule written (see Compare graders). |
+| "Only" in grader footnotes | Minor | Reworded: `PSA's line is checked against PSA's own standard. The others aren't yet.` and `This view covers front centering.` |
+| Wordless loading states | Minor | Reasons stated (Home, Unfinished scans). |
+| Empty-Library wording | Note | One wording: `No confirmed cards yet. Measure a card on a scan and press Confirm card. It lands here.` |
+| Sheet-complete no-10s line | Note | `None are PSA 10 on centering on this scan.` |
+| `Lovely.` asymmetry | Minor (accepted) | Accepted with the reviewer's condition recorded: no praise or celebration is ever added to a miss in later copy. |
+
+**Heuristic self-pass on the words** (Nielsen, 1994): #1 every wait names its verb ("Copying 2 of 5", "Turning the card…"); #2 plain words, "scan" for the user and "sheet" kept internal; #3 Stay is always the default and every Undo is named; #4 one label per action, Try again throughout; #5 the Leave and Changed-card steps state what is kept before what changes; #6 recognition: statuses are words as well as shapes; #7 the Ctrl+Enter and Ctrl+Z hints sit in the keyboard hint; #8 the verdict has one sentence only (the margin line); #9 every error follows what, why and fix; #10 Help opens the checklist and first-use hint is recallable in More.
 
 ---
 
@@ -1107,3 +1411,4 @@ App work that the redesign adds on top of frozen behaviour. Each item is needed 
     - the Changed-card step;
     - Undo changes and Withdraw confirmation in the menus.
 16. Status in text on the phone header, and the strip sheet doubling as the legend (4b).
+17. SGC centering thresholds in the Compare graders view and the other-companies line (Phase 5 copy; the current app has BGS, CGC and TAG only), and the ¹ markers with their footnote on every company until each threshold is verified.

@@ -760,7 +760,7 @@ All icons are inline SVG (`currentColor`), never font glyphs, so nothing depends
 
 ### Statuses (Open question 3)
 
-Shape plus text everywhere; colour is the third, redundant channel. **No status uses rose gold.** The rail and strip give a confirmed card's grade as plain text ("Confirmed · PSA 10"); rose gold stays on the verdict block's pill and the Library tile's PSA 10 stamp, which are that card's verdict, not a status.
+Shape plus text everywhere; colour is the third, redundant channel. **No status uses rose gold.** The rail and strip give a confirmed card's grade as plain text ("Confirmed · Centering PSA 10"); rose gold stays on the verdict block's pill and the Library tile's PSA 10 stamp, which are that card's verdict, not a status.
 
 | Status | Glyph (12px SVG) | Colour token | Where the words show |
 |---|---|---|---|
@@ -768,7 +768,7 @@ Shape plus text everywhere; colour is the third, redundant channel. **No status 
 | Analysing / Measuring | dotted ring (static) | `--status-glyph-neutral` | same, plus the stage's progress text |
 | Needs guides | hollow diamond | `--status-glyph-attention` (berry) | same; phone header in text |
 | Rebuilt edge | half-filled disc | `--status-glyph-neutral` | same; the note sits on that axis in the verdict |
-| Confirmed | filled disc with check | `--status-glyph-done`; the grade as text in `--rail-fg` | rail "Confirmed · PSA 9"; strip accessible name and strip sheet row |
+| Confirmed | filled disc with check | `--status-glyph-done`; the grade as text in `--rail-fg` | rail "Confirmed · Centering PSA 9"; strip accessible name and strip sheet row |
 | Changed | Δ triangle | `--status-glyph-changed` (warning-11); labelled chip `--status-chip-changed-bg` / `-fg` | rail, strip, Library tile corner chip, verdict status |
 | Can't be scored | slashed circle | `--status-glyph-neutral` | same; the verdict is replaced by the reason |
 | Current | 3px bar on the leading edge (rail) or under the item (strip) + `--rail-current-bg` | `--rail-current-mark` | `aria-current="true"` |
@@ -797,7 +797,7 @@ State cells name what is visible and which tokens draw it. Hover applies only un
 |---|---|---|---|---|---|---|---|
 | Outline icon (tab) / text (top bar) in `--nav-fg`. **Current:** `--nav-fg-current`, weight 600, `--nav-current-bg` pill, a 3px `--nav-current-mark` bar (under the label on desktop, over the icon on the phone), filled icon, `aria-current="page"`. | `--nav-hover-bg` pill (desktop); N/A on phone. | Ring around the pill. | Press scale. | N/A: navigation is always allowed (Nielsen #3). | N/A: navigation is instant; the destination shows its own loading. | N/A: a link can't fail; failures belong to the destination. | N/A: arriving is the outcome; the current marker moves. |
 
-**4. Rail item (desktop) / strip item, strip count and "+N" chip (phone)** (`--rail-*`, `--status-glyph-*`). Rail item: thumbnail 40px wide, "Card N" `--text-sm` 600, status glyph + words `--text-xs` (a confirmed card adds its grade as text: "Confirmed · PSA 10"). Strip item 44 × 52pt: number `--text-sm` tabular + status glyph; its accessible name holds the status in words.
+**4. Rail item (desktop) / strip item, strip count and "+N" chip (phone)** (`--rail-*`, `--status-glyph-*`). Rail item: thumbnail 40px wide, "Card N" `--text-sm` 600, status glyph + words `--text-xs` (a confirmed card adds its grade as text: "Confirmed · Centering PSA 10"). Strip item 44 × 52pt: number `--text-sm` tabular + status glyph; its accessible name holds the status in words.
 
 | Default | Hover | Focus | Active | Disabled | Loading | Error | Success |
 |---|---|---|---|---|---|---|---|
@@ -827,7 +827,7 @@ Strip count "N of M done" and "+N" chip follow the pill-button rows (secondary l
 
 | Default | Hover | Focus | Active | Disabled | Loading | Error | Success |
 |---|---|---|---|---|---|---|---|
-| As above. Counts read "0", never blank; "1,248 cards · 312 PSA 10s" fits. | Door: `-bg-hover` + lift. Drop zone: drag-over (desktop only) → `--drop-over-bg`, solid edge, "Drop to add 3 scans". | Ring (offset on `--background`). | Press scale (0.98). | Unfinished door with nothing waiting (desktop Scan): flat `--door-bg`, no shadow, label `--door-meta`, reason "Nothing waiting". | Count placeholder (fixed width). Drop zone uploading: "Copying 2 of 5" + a determinate bar in `--drop-progress` that grows by `scaleX`. | Counts unknown (server stopped): "Count unavailable" in `--door-meta`; the door stays usable. Drop zone: "2 files skipped: not images" note; upload failed: note + Retry. | N/A: a door navigates. Drop zone: lands on Unfinished scans with a toast. |
+| As above. Counts read "0", never blank; "1,248 cards · 312 PSA 10 on centering" fits (it wraps to two lines in the door on a phone). | Door: `-bg-hover` + lift. Drop zone: drag-over (desktop only) → `--drop-over-bg`, solid edge, "Drop to add 3 scans". | Ring (offset on `--background`). | Press scale (0.98). | Unfinished door with nothing waiting (desktop Scan): flat `--door-bg`, no shadow, label `--door-meta`, reason "Nothing waiting". | Count placeholder (fixed width). Drop zone uploading: "Copying 2 of 5" + a determinate bar in `--drop-progress` that grows by `scaleX`. | Counts unknown (server stopped): "Count unavailable" in `--door-meta`; the door stays usable. Drop zone: "2 files skipped: not images" note; upload failed: note + Retry. | N/A: a door navigates. Drop zone: lands on Unfinished scans with a toast. |
 
 **9. Verdict block** (`--verdict-*`; display, with two interactive parts). Visual priority follows JOURNEY 4.0 exactly (DW-4.5): the most important signal is the most prominent (Few 2006), and 10-vs-miss is carried by one preattentive attribute, the pill's fill, doubled by its words (Knaflic 2015). No bar, gauge or ornament (Tufte's data-ink).
 
@@ -850,7 +850,7 @@ Strip count "N of M done" and "+N" chip follow the pill-button rows (secondary l
 | Analysing | Every number slot is a static `--verdict-placeholder` bar at its final width; no pill. |
 | Live (10 / miss) | Values update with the guides; status "Live". |
 | Confirmed | Status "Confirmed hh:mm"; the sparkle may play once (settle rule). |
-| Changed since confirmed | Live values + the Changed chip; a footnote line: "Library still shows PSA 10 (confirmed 14:02)". |
+| Changed since confirmed | Live values + the Changed chip; a footnote line: "Library still shows PSA 10 on centering (confirmed 14:02)". |
 | Can't be scored | Rows 1–4 replaced by the reason and what to do, `--text-base`; no pill. |
 
 Interactive parts — **other-companies line** and **phone expand**:
@@ -895,7 +895,7 @@ Panel display states: **loading** "Finding your PC's address" centred in the QR 
 **14. Banners and notes** (`--banner-*`). Full-width under the header, `--banner-radius`, `--space-3`/`--space-4` padding, icon + text + actions; they push content down (never cover it).
 - **Connection:** `--banner-conn-bg`/`-fg`, plug icon. "Can't reach your PC since 14:02. Edits are held while this page stays open." **Try again** (secondary pill, `--btn-h-touch` on phone, ≥88pt) + **Help** (quiet). Back online: swaps to `--banner-ok-bg`/`-fg` "Back online · edits saved", leaves after 2 s.
 - **Error (list or page can't load):** `--banner-error-bg`, text and icon both `--banner-error-fg` (Open question 7: `--error-9` is never used here). Retry (secondary).
-- **Sheet complete** (desktop: top of the stage; phone: a bottom-sheet panel over the dock and Confirm): `--banner-done-bg` + `--banner-done-shadow`; Fredoka 500 `--text-xl` heading; a tabular summary "8 confirmed · 1 can't be scored · 3 PSA 10s"; **Next scan** (primary, carrying the next sheet's name and card count) or **Home**; the secondary (Back to Unfinished scans, or Library); Close × (desktop) / **Stay on this sheet** (phone, 44 × 44pt). Lifecycle below.
+- **Sheet complete** (desktop: top of the stage; phone: a bottom-sheet panel over the dock and Confirm): `--banner-done-bg` + `--banner-done-shadow`; Fredoka 500 `--text-xl` heading; a tabular summary "8 confirmed · 1 can't be scored · 3 PSA 10 on centering"; **Next scan** (primary, carrying the next sheet's name and card count) or **Home**; the secondary (Back to Unfinished scans, or Library); Close × (desktop) / **Stay on this sheet** (phone, 44 × 44pt). Lifecycle below.
 - **Notes** (image quality, rebuilt edge, first-arrival): `--note-fg` text with an info-shaped icon; first-arrival uses the connection colours. Non-interactive except a 44 × 44pt close.
 
 | Action | Default | Hover | Focus | Active | Disabled | Loading | Error | Success |
@@ -975,6 +975,10 @@ The celebration is bound to **settle events**, never to the live grade.
 ### `--error-9` (Open question 7)
 
 `--error-9` reaches the component tier through one token, `--icon-error-on-surface`, used only for an error icon whose ground is `--surface` (3.38:1 light, 4.22:1 dark). On `--error-3` (3.01:1) and `--background` (3.01:1) error icons use `--banner-error-fg` / `--btn-error-fg` (`--error-11`).
+
+## Voice
+
+The words are specified in JOURNEY.md `## Page specs`, under "Words: voice, tone and shared copy (Phase 5)": four attributes (plain, exact, calm, warm lightly), the tone map for a 10, a miss and an error, and the word rules. Nothing here changes a token.
 
 ## Open questions
 
