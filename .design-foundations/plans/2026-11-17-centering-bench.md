@@ -5,7 +5,7 @@
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
 - **Status:** in-progress
 - **Started:** 2026-11-17 12:55
-- **Current Phase:** 4
+- **Current Phase:** 5
 - **Date:** 2026-11-17
 
 ## Context
@@ -246,3 +246,10 @@ Summary: JOURNEY.md `## Page specs` now specifies all 6 screens on desktop and p
 - [x] Committed
 Commit: 73882b1
 Summary: DESIGN.md is locked as "Vanity Compact": blush/cream light and deep plum dark, berry everyday accent and miss/error, rose gold reserved for the active guide and the PSA 10 pill (plum text on rose gold, never rose-gold text), Fredoka display over Figtree body with tabular figures for every live number, guide tokens verified on the user's yellow, silver and dark borders, motion budget with a once-only PSA 10 sparkle and a reduced-motion star. Carried to Phase 4 (DESIGN.md Open questions): a non-colour cue for the active guide (white vs rose gold is only 1.52:1), status mapping for Confirmed / Changed / Needs guides / Can't be scored, self-hosting the fonts in static/fonts/, the Home bleed crop source, the sparkle settle rule, and --error-9 only on surfaces (3.01:1 on background). Plus the Phase 2 must-fix: the sheet-complete banner lifecycle.
+
+### Phase 4: Components and motion (Gate: Full)
+- [x] BUILD: Discovery + design + production complete
+- [x] REVIEW: PASS (first attempt); one Major accepted with rationale (phone verdict ~69pt vs 60pt budget)
+- [x] Committed
+Commit: ff7f489
+Summary: DESIGN.md now carries the alias and component token tiers and 16 component specs with all 8 states, a 2px berry focus ring (≥5.13:1), shape-first card statuses, a rose-gold end handle as the active guide's non-colour cue, a motion catalogue (transform/opacity only, reduced-motion for each) and the sparkle settle rule; the sheet-complete banner fires once on the completing Confirm from Scan. mocks/components.html renders every component in light and dark. App work listed: self-host Fredoka and Figtree in static/fonts/, Home bleed via /api/card.jpg with a disk cache. Polish Minors open: missing-scan tile overflow, New chip width, Retry alignment, tight focus rings on two rows, sparkle glints over digits.
