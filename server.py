@@ -462,9 +462,38 @@ def library_thumb():
             _save_card_thumb(key, index)
         except Exception as exc:
             return jsonify({"error": str(exc)}), 404
-    resp = send_file(out, mimetype="image/jpeg")
+    resp = send_file(_trimmed_to_card(out, label, name, index), mimetype="image/jpeg")
     resp.headers["Cache-Control"] = "no-cache"  # re-confirming after a rotate replaces it
     return resp
+
+
+def _trimmed_to_card(path: str, label: str, name: str, index: int):
+    """The saved thumbnail is the whole working crop, scanner bed and all.
+    The Library shows just the card, so trim it to the confirmed cut edges
+    (the snapshot taken at Confirm, so a Changed card still shows what was
+    confirmed). Falls back to the untrimmed file if there's nothing to go on."""
+    state = _load_state(label, name) or {}
+    card = next((c for c in state.get("cards", []) if c.get("index") == index), {})
+    snap = card.get("snapshot") or card
+    g, size = snap.get("g") or {}, snap.get("cropSize")
+    try:
+        cw, ch = float(size[0]), float(size[1])
+        box = [g["ol"] / cw, g["ot"] / ch, g["or"] / cw, g["ob"] / ch]
+    except (TypeError, KeyError, IndexError, ValueError, ZeroDivisionError):
+        return path
+    with Image.open(path) as im:
+        w, h = im.size
+        # a hair inside the cut edge, so no sliver of scanner bed survives rounding
+        inset = 0.004
+        left, top = max(0, (box[0] + inset) * w), max(0, (box[1] + inset) * h)
+        right, bottom = min(w, (box[2] - inset) * w), min(h, (box[3] - inset) * h)
+        if right - left < w * 0.3 or bottom - top < h * 0.3:
+            return path
+        buf = io.BytesIO()
+        im.convert("RGB").crop((round(left), round(top), round(right), round(bottom))).save(
+            buf, "JPEG", quality=88)
+    buf.seek(0)
+    return buf
 
 
 @app.post("/api/library/export")
