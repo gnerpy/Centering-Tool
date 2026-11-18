@@ -3,9 +3,10 @@
 - **Seed:** `.design-foundations/research/2026-11-17-centering-bench.md` (confirmed)
 - **Track:** Full — a redesign across 6 screens × desktop + phone × light + dark, with a new identity from nothing
 - **Entry stage:** Discover (neither `DESIGN.md` nor `JOURNEY.md` exists)
-- **Status:** in-progress
+- **Status:** complete
+- **Completed:** 2026-11-17 20:01
 - **Started:** 2026-11-17 12:55
-- **Current Phase:** 5
+- **Current Phase:** done
 - **Date:** 2026-11-17
 
 ## Context
@@ -253,3 +254,17 @@ Summary: DESIGN.md is locked as "Vanity Compact": blush/cream light and deep plu
 - [x] Committed
 Commit: ff7f489
 Summary: DESIGN.md now carries the alias and component token tiers and 16 component specs with all 8 states, a 2px berry focus ring (≥5.13:1), shape-first card statuses, a rose-gold end handle as the active guide's non-colour cue, a motion catalogue (transform/opacity only, reduced-motion for each) and the sparkle settle rule; the sheet-complete banner fires once on the completing Confirm from Scan. mocks/components.html renders every component in light and dark. App work listed: self-host Fredoka and Figtree in static/fonts/, Home bleed via /api/card.jpg with a disk cache. Polish Minors open: missing-scan tile overflow, New chip width, Retry alignment, tight focus rings on two rows, sparkle glints over digits.
+
+### Phase 5: Words (Gate: Standard)
+- [x] BUILD: Discovery + design + production complete (3 attempts, then a user-approved text-only fix to DESIGN.md example strings)
+- [x] REVIEW: FAIL x3 with findings narrowing (1 Critical → 5 Majors → 1 Major); the last Major (DESIGN.md example strings without "on centering") fixed after user approval and verified by grep and diff
+- [x] Committed
+Commit: b700be9
+Summary: JOURNEY.md carries the voice (plain, exact, calm, warm lightly), a tone map, and final copy for all six screens on both devices; every grade says "on centering" or sits under a Centering label; 24 errors give what, why and fix; other companies are footnoted approximate and SGC reads n/a until NEW #17.
+
+## Verification (whole design)
+- Contrast: phase-3 tokens script exit 0 — 86 text/non-text pairs, 64 guide rows, 4 analytic floors, 18,320 border-block checks, 51 red-band checks (light + dark).
+- Token coverage: phase-4 components script exit 0 on fresh Chrome DOM dumps — 180 tier tokens resolve to globals, 186 component pairs, 26 focus-ring grounds, no hex outside the token block.
+- Render: mocks/dna-preview.html and mocks/components.html render in light and dark (screenshots committed); mocks/measuring-*.html are the greyscale wireframes from the mock checkpoint.
+- Heuristic: no unresolved Critical. Majors accepted with rationale: sheet-complete lifecycle (resolved in Phase 4), phone verdict ~69pt vs 60pt budget.
+- Artifact presence: DESIGN.md locked; JOURNEY.md page specs with copy; mocks present.
