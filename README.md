@@ -44,9 +44,13 @@ The app opens on **Home**, with two ways in: **Scan** and **Library**.
    with Shift. The loupe under the card shows the guide at 6×.
 5. **Rotate 90°** if a card came out sideways or upside down; it re-measures in the new
    orientation.
-6. **Confirm card**. When every card on the sheet that can be confirmed is, a banner offers
-   **Next scan →**, and the sheet leaves the Scan list. A card cut off by the edge of the
-   scan can't hold a sheet back.
+6. **Confirm card**. The verdict shows the worse axis, what PSA grade centering allows, and
+   how far it is from the 10 line in mm. When the Confirm that finishes a sheet opened from
+   Scan lands, a banner offers **Next scan →**, and the sheet leaves the Scan list. A card cut
+   off by the edge of the scan can't hold a sheet back.
+   Editing a confirmed card doesn't drop it from the Library: it becomes **Changed**, and the
+   Library keeps the confirmed reading until you **Re-confirm**, **Undo changes**, or
+   **Withdraw confirmation** (which has its own Undo).
 7. **Library** shows every confirmed card with its ratios and grade ceiling. Filter by
    ceiling, sort by how well centred it is, or **Export CSV** to
    `results/library-centering.csv`. Click a card to open it again with its saved guides.
@@ -71,8 +75,8 @@ Every card you confirm is also evidence, not just a result. Pressing **Confirm c
 appends a record for it to `results/calibration.jsonl` straight away — no export needed —
 and that file is tracked by git, so what you learn on one machine is available on the
 other the next time you pull. Confirming the same card again after more adjustment
-replaces its earlier record (only the latest one per card counts), and un-confirming
-withdraws it.
+replaces its earlier record (only the latest one per card counts), and **Withdraw
+confirmation** withdraws it.
 
 Two things get learned from it. The first is where to park a guide the auto-trace
 couldn't find at all. Every card gets a `kind` — `bordered`, `full-art`, `no-frame`, or

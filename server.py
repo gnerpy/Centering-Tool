@@ -427,6 +427,8 @@ def _library_rows() -> list[dict]:
                 "sheet": name, "source": label, "path": full if here else None,
                 "index": card.get("index"), "confirmedAt": card.get("confirmedAt"),
                 "kind": card.get("kind"), **readout,
+                # edited since it was confirmed; the readout above is still the confirmed one
+                "changed": bool(card.get("changed")),
             })
     rows.sort(key=lambda r: r.get("confirmedAt") or "", reverse=True)
     return rows
