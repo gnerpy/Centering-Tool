@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- TODO(app work, DESIGN.md "Fonts offline"): self-host Fredoka and Figtree in static/fonts/. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Fredoka:wdth,wght@75..125,400..700&display=swap">
+<script>
+  // ?theme=light|dark pins the look; otherwise it follows the system setting
+  (function(){ try{ var t=new URLSearchParams(location.search).get('theme');
+    if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme',t); }catch(e){} })();
+</script>
 <style>
 /* TOKENS:BEGIN  - copied from DESIGN.md. The ONLY place a colour literal may appear. */
 :root {
