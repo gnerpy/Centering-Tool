@@ -292,6 +292,16 @@ main{display:grid;grid-template-columns:196px minmax(0,1fr) 320px;min-height:0}
     padding:4px var(--space-3);border-radius:var(--radius-pill);box-shadow:var(--shadow-1);font-variant-numeric:tabular-nums;pointer-events:none}
   .phChip:empty{display:none}
   .phChip.mode{background:var(--accent-bg-subtle);color:var(--accent-text)}
+  /* E/F handles (user decision 2026-12-02): the loupe floats beside the picked
+     handle, toward the card's middle and clear of the thumb, with a leader to the spot */
+  main .loupe.float{right:auto;bottom:auto;pointer-events:none;transition:left .12s,top .12s}
+  main .loupe.float svg{width:132px;height:132px}
+  #phLead{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .phSpot{display:block;position:absolute;right:0;top:0;          /* a corner no handle uses */
+    min-height:36px;padding:0 var(--space-3);border:0;border-radius:var(--radius-pill);
+    background:var(--surface-raised);color:var(--text);font-size:var(--text-xs);font-weight:600;box-shadow:var(--shadow-1);
+    white-space:nowrap;font-variant-numeric:tabular-nums}
+  .phSpot b{color:var(--accent-text);font-weight:700}
   .phStrip{display:flex;flex:none;height:52px;align-items:center;gap:var(--space-2);padding:0 var(--space-4);overflow-x:auto}
   .phStrip .count{font-size:var(--text-xs);font-weight:600;white-space:nowrap;color:var(--text-secondary);padding-right:var(--space-1)}
   .phStrip .c{flex:none;width:44px;min-height:52px;padding:0;border-radius:var(--radius-field);display:flex;flex-direction:column;
@@ -371,6 +381,7 @@ main{display:grid;grid-template-columns:196px minmax(0,1fr) 320px;min-height:0}
 .stage{padding:var(--space-5);overflow:auto;display:flex;flex-direction:column;gap:var(--space-4);min-width:0;background:var(--stage)}
 .canvas{position:relative;max-width:620px;margin:0 auto;width:100%}
 .canvas svg{display:block;width:100%;height:auto;touch-action:none;border-radius:var(--radius-field)}
+#phLead{display:none}   /* phone only; .canvas svg would otherwise show it */
 kbd{font-family:var(--font-body);font-size:var(--text-xs);border:var(--stroke-hairline) solid var(--border);
   border-bottom-width:2px;border-radius:6px;padding:0 5px;color:var(--text-secondary);background:var(--surface)}
 .loupe{position:absolute;top:var(--space-2);right:var(--space-2);display:flex;flex-direction:column;align-items:center;gap:var(--space-1);
@@ -777,6 +788,9 @@ a.cardTile:hover .thumb{box-shadow:var(--card-tile-shadow-hover);transform:trans
           </div>
         </div>
         <span class="phOnly phChip" id="phChip"></span>
+        <!-- phone: the leader from the floating loupe to the spot it shows -->
+        <svg class="phOnly phLead" id="phLead" aria-hidden="true"></svg>
+        <button type="button" class="phOnly phSpot" id="phSpot" hidden title="Slide this guide's handle, and the loupe, to where the colour change under it is sharpest">Clearest spot <b id="phSpotN"></b> &rsaquo;</button>
       </div>
     </div>
     <nav class="phOnly phStrip" id="phStrip" aria-label="Cards on this sheet" hidden></nav>
@@ -1903,7 +1917,7 @@ function show(i){
   const lines=el('g',{id:'lines'}); cv.appendChild(lines);
   ['ol','il','ir','or'].forEach(k=>addGuide(lines,k,'v',c));
   ['ot','it','ib','ob'].forEach(k=>addGuide(lines,k,'h',c));
-  lastGuide=null; loupeAt={v:null,h:null};
+  lastGuide=null; loupeAt={v:null,h:null}; phHandlesReset();
   paint();
 }
 
@@ -1951,6 +1965,10 @@ function addGuide(par,key,axis,c){
   // sized in screen pixels at paint time
   ['tab','tab2'].forEach(cls=>g.appendChild(el('rect',{class:cls,...ns,
     fill:'var(--handle-fill)',stroke:'var(--handle-edge)','stroke-width':1})));
+  const ph=el('g',{class:'ph'});
+  ph.appendChild(el('rect',{stroke:'var(--guide-outline)'}));
+  const phT=el('text',{'text-anchor':'middle','font-weight':800,fill:'var(--guide-outline)','font-family':'Figtree, sans-serif'});
+  phT.textContent=outer?'E':'F'; ph.appendChild(phT); g.appendChild(ph);
   par.appendChild(g);
   const aimLoupe=p=>{ loupeAt[axis]=axis==='v'?p.y:p.x; };
   // A press only becomes a drag once the pointer has really moved. Clicking a
@@ -1967,11 +1985,15 @@ function addGuide(par,key,axis,c){
     }
     const p=toLocalGuideFrame(e); aimLoupe(p); set(key, axis==='v'?p.x:p.y); lastGuide=key; paint();
   };
-  g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY};
+  // on the phone the canvas itself handles touch: only the E/F handles pick a guide (see phAlongF)
+  g.addEventListener('pointerdown',e=>{ if(phoneMode()) return;
+    g.setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY};
     aimLoupe(toLocalGuideFrame(e)); lastGuide=key; e.preventDefault(); paint();});
   g.addEventListener('pointermove',move);
-  g.addEventListener('pointerup',e=>{start=null;g.dataset.drag='';g.releasePointerCapture(e.pointerId);});
-  g.addEventListener('focus',()=>{lastGuide=key;paint();});
+  g.addEventListener('pointerup',e=>{ if(!start) return; start=null;g.dataset.drag='';g.releasePointerCapture(e.pointerId);});
+  // a tap focuses the guide under it, which on the phone is the topmost of two
+  // a hair apart, not the one meant -- so focus picks a guide only from the keyboard
+  g.addEventListener('focus',()=>{ if(performance.now()-phTouchAt<800) return; lastGuide=key;paint();});
   g.addEventListener('keydown',e=>{
     const step=(e.shiftKey?10:1)*cards[cur].pxPerMm*0.02;
     let d=0;
@@ -2025,8 +2047,17 @@ function paint(){
     {x:g.il,y:a,width:Math.max(0,g.ir-g.il),height:Math.max(0,z-a),fill:'var(--band)'})));
   // user units per screen pixel, for anything specified in screen pixels
   const shown=$('cv').getBoundingClientRect().width, upx=shown>0?w/shown:1;
+  const onPhone=phoneMode();
   $('cv').querySelectorAll('#lines > g').forEach(node=>{
     const k=node.dataset.k, v=g[k], vert=node.dataset.a==='v';
+    // phone: this guide's E/F handle, the only place a finger picks it
+    const ph=node.querySelector('.ph'); ph.style.display=onPhone?'':'none';
+    if(onPhone){
+      const p=phHandleAt(c,k), hw=(vert?18:32)*upx, hh=(vert?32:18)*upx, r=ph.firstChild, t=ph.lastChild;
+      Object.entries({x:p.x-hw/2,y:p.y-hh/2,width:hw,height:hh,rx:9*upx,
+        fill:k===lastGuide?'var(--handle-fill)':'var(--guide-core)','stroke-width':1.5*upx}).forEach(([a,b])=>r.setAttribute(a,b));
+      Object.entries({x:p.x,y:p.y+3.8*upx,'font-size':11*upx}).forEach(([a,b])=>t.setAttribute(a,b));
+    }
     const vis=node.querySelector('.vis'), hit=node.querySelector('.hit');
     const halo1=node.querySelector('.halo1'), halo2=node.querySelector('.halo2');
     const x1=vert?v:0, y1=vert?0:v, x2=vert?v:w, y2=vert?h:v;
@@ -2037,7 +2068,7 @@ function paint(){
     [vis,halo1].forEach(n=>n.setAttribute('opacity', unplaced?0.45:1));
     vis.setAttribute('stroke', active?'var(--guide-active)':'var(--guide-core)');
     node.querySelectorAll('.tab,.tab2').forEach((tab,i)=>{
-      tab.style.display=active?'':'none';
+      tab.style.display=active&&!onPhone?'':'none';
       const tw=(vert?8:24)*upx, th=(vert?24:8)*upx;
       tab.setAttribute('width',tw); tab.setAttribute('height',th); tab.setAttribute('rx',4*upx);
       if(vert){ tab.setAttribute('x',v-tw/2); tab.setAttribute('y',i?h-th:0); }
@@ -2055,6 +2086,7 @@ function loupe(){
   wrap.classList.toggle('pin-bottom', lastGuide==='ot'||lastGuide==='it');
   wrap.classList.toggle('pin-left', lastGuide==='or'||lastGuide==='ir');
   wrap.classList.toggle('idle', !lastGuide);   // the phone hides an idle loupe
+  phPlaceLoupe();                              // the phone floats it beside the handle
   if(!lastGuide){
     const t=el('text',{x:100,y:104,'text-anchor':'middle',fill:'var(--text-secondary)','font-size':12,
       'font-family':'Figtree, sans-serif'});
@@ -2076,17 +2108,27 @@ function loupe(){
   // the guide's true position over the image is its local coordinate carried
   // through the same rotation the frame itself is drawn with -- so the loupe
   // zooms on where the line actually sits, not where it would sit unrotated
-  const localPt = vert?{x:g[lastGuide],y:loupeAt.v??pcy}:{x:loupeAt.h??pcx,y:g[lastGuide]};
+  // on the phone it looks where the picked handle sits
+  const localPt = phoneMode()?phHandleAt(c,lastGuide)
+    : vert?{x:g[lastGuide],y:loupeAt.v??pcy}:{x:loupeAt.h??pcx,y:g[lastGuide]};
   const centerPt = angle?rotatePoint(localPt.x,localPt.y,pcx,pcy,angle):localPt;
-  const z=8;
+  const z=phoneMode()?200/(6.5*c.pxPerMm):8;   // phone: about 6.5 mm across, so Edge and Frame both show
   const gg=el('g',{transform:`translate(${100 - centerPt.x*z} ${100 - centerPt.y*z}) scale(${z})`});
   const im=el('image',{x:0,y:0,width:c.cropSize[0],height:c.cropSize[1],preserveAspectRatio:'none'});
   im.setAttribute('href',imgUrl); gg.appendChild(im);
   sv.appendChild(gg);
   const dir=angle?rotatePoint(vert?0:1,vert?1:0,0,0,angle):{x:vert?0:1,y:vert?1:0};
   const L=110, ln={x1:100-dir.x*L,y1:100-dir.y*L,x2:100+dir.x*L,y2:100+dir.y*L};
-  sv.appendChild(el('line',{...ln,stroke:'var(--guide-outline)','stroke-width':3}));
-  sv.appendChild(el('line',{...ln,stroke:'var(--guide-active)','stroke-width':1.2}));
+  const lw=phoneMode()?1.6:1;                   // the phone's loupe is drawn smaller per unit
+  sv.appendChild(el('line',{...ln,stroke:'var(--guide-outline)','stroke-width':3*lw}));
+  sv.appendChild(el('line',{...ln,stroke:'var(--guide-active)','stroke-width':1.2*lw}));
+  if(phoneMode()){   // the side's other guide, faint, so you can see which of the two you're on
+    const other=(lastGuide[0]==='o'?'i':'o')+lastGuide[1], off=(g[other]-g[lastGuide])*z;
+    const n=angle?rotatePoint(vert?1:0,vert?0:1,0,0,angle):{x:vert?1:0,y:vert?0:1};
+    const o={x1:ln.x1+n.x*off,y1:ln.y1+n.y*off,x2:ln.x2+n.x*off,y2:ln.y2+n.y*off};
+    sv.appendChild(el('line',{...o,stroke:'var(--guide-outline)','stroke-width':2.5,opacity:.6}));
+    sv.appendChild(el('line',{...o,stroke:'var(--guide-core)','stroke-width':1,opacity:.6,'stroke-dasharray':other[0]==='i'?'6 4':'none'}));
+  }
 }
 
 function split(a,b){const t=a+b;return t>0?[100*a/t,100*b/t]:null;}
@@ -2828,8 +2870,9 @@ function phone(){
     // the picker shows the active guide; with none, the last kind picked is lit
     $('phPick').querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',String(!!lastGuide&&lastGuide[1]===b.dataset.side)));
     $('phPick').querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String((lastGuide?lastGuide[0]:phKind)===b.dataset.kind)));
-    chip.classList.remove('mode'); chip.textContent=lastGuide?$('loupeCap').textContent:'Pick a side below, or tap a guide';
+    chip.classList.remove('mode'); chip.textContent=lastGuide?$('loupeCap').textContent:'Press an E or F handle to pick a guide';
   }
+  phSpotUi();
   // More sheet state
   $('mEReader').setAttribute('aria-checked',String(!!c.eReader));
   $('mFlaws').setAttribute('aria-checked',String($('showFlaws').checked));
@@ -2882,8 +2925,161 @@ $('phPick').addEventListener('click',e=>{
   if(b.dataset.kind){ phKind=b.dataset.kind; if(lastGuide) lastGuide=phKind+lastGuide[1]; }
   else if(b.dataset.side) lastGuide=(lastGuide?lastGuide[0]:phKind)+b.dataset.side;
   if(lastGuide) phKind=lastGuide[0];
-  paint();
+  phSpotIx=-1; paint();
 });
+// -- phone: E/F handles and a loupe beside the line (user decision 2026-12-02) --
+// On a phone a side's Edge and Frame guides sit 10-13px apart, closer than a
+// fingertip can tell between, so a tap on a line used to land on whichever was
+// drawn last. Now on the phone only a handle picks a guide: each guide has one
+// (E = cut edge, F = print frame), and a side's two handles sit far apart along
+// it, so there is a dedicated place to press for each. Dragging a handle across
+// moves its guide; dragging it along the side moves where the loupe looks. The
+// loupe floats beside the picked handle, toward the card's middle and above
+// the thumb, with a leader to the exact spot, and the arrows nudge the guide
+// while the loupe stays put. Taps anywhere else do nothing. Desktop unchanged.
+var phTouchAt=0, phSpotIx=-1, phPix=null;
+// where along its side each handle sits, 0..1 of the card. Edge and Frame of a
+// side are far apart, and no two sides put a handle near the same corner.
+const PH_ALONG0={ol:.30,il:.62,ir:.38,or:.70,ot:.30,it:.62,ib:.38,ob:.70};
+var phAlongF={...PH_ALONG0};
+function phoneMode(){ return matchMedia('(max-width:640px)').matches; }
+function phHandlesReset(){ phAlongF={...PH_ALONG0}; phSpotIx=-1; }
+// the side's span a handle slides along, in guide-frame space
+function phSpan(c,k){ const g=c.g; return 'lr'.includes(k[1])?[g.ot,g.ob]:[g.ol,g.or]; }
+// a handle's centre, in guide-frame space (the #lines group rotates it)
+function phHandleAt(c,k){
+  const [a,b]=phSpan(c,k), s=a+phAlongF[k]*(b-a);
+  return 'lr'.includes(k[1])?{x:c.g[k],y:s}:{x:s,y:c.g[k]};
+}
+// guide-frame point -> px inside #canvasWrap
+function phToWrap(c,pt){
+  const a=c.guideAngleDeg||0, {cx,cy}=guidePivot(c), q=a?rotatePoint(pt.x,pt.y,cx,cy,a):pt;
+  const cv=$('cv'), m=cv.getScreenCTM(), pr=$('canvasWrap').getBoundingClientRect();
+  return {x:m.a*q.x+m.e-pr.left, y:m.d*q.y+m.f-pr.top};
+}
+// Place the loupe beside the picked handle (called from loupe()).
+const PH_LOUPE=132;
+function phPlaceLoupe(){
+  const wrap=$('loupeWrap'), lead=$('phLead'), c=cards[cur];
+  lead.textContent='';
+  const on=phoneMode()&&!!lastGuide&&!!c;
+  wrap.classList.toggle('float',on);
+  if(!on){ wrap.style.left=wrap.style.top=''; return; }
+  const k=lastGuide, s=phToWrap(c,phHandleAt(c,k)), pv=guidePivot(c), mid=phToWrap(c,{x:pv.cx,y:pv.cy});
+  const box=$('canvasWrap'), W=box.clientWidth, H=box.clientHeight, R=PH_LOUPE/2;
+  let x,y;
+  if('lr'.includes(k[1])){ x=s.x+Math.sign(mid.x-s.x)*(R+40); y=s.y-70; }   // inward, and above the thumb
+  else { x=s.x+(s.x<W/2?1:-1)*(R+30); y=s.y+Math.sign(mid.y-s.y)*(R+40); }
+  x=Math.max(R+4,Math.min(W-R-4,x)); y=Math.max(R+40,Math.min(H-R-40,y));      // clear of the Clearest spot button and the chip
+  wrap.style.left=(x-R)+'px'; wrap.style.top=(y-R)+'px';
+  const dx=s.x-x, dy=s.y-y, d=Math.hypot(dx,dy)||1;
+  if(d>R+20){   // outlined like the guides, so it reads over any artwork
+    const ln={x1:x+dx/d*(R+6),y1:y+dy/d*(R+6),x2:s.x-dx/d*20,y2:s.y-dy/d*20};
+    lead.appendChild(el('line',{...ln,stroke:'var(--guide-outline)','stroke-width':4,'stroke-linecap':'round'}));
+    lead.appendChild(el('line',{...ln,stroke:'var(--guide-active)','stroke-width':2,'stroke-linecap':'round'}));
+  }
+}
+// The card's pixels, read once per image, for finding the clearest spots.
+function phPixels(){
+  const url=imgUrl, idx=cur;
+  if(phPix&&phPix.url===url) return phPix.ready?phPix:null;
+  const me=phPix={url,ready:false,cache:{}}, im=new Image();
+  im.onload=()=>{
+    if(phPix!==me) return;
+    const k=document.createElement('canvas'); k.width=im.naturalWidth; k.height=im.naturalHeight;
+    const x=k.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0);
+    me.d=x.getImageData(0,0,k.width,k.height).data; me.W=k.width; me.H=k.height;
+    me.sx=k.width/cards[idx].cropSize[0]; me.sy=k.height/cards[idx].cropSize[1]; me.ready=true;
+    if(cur===idx&&phoneMode()) phone();
+  };
+  im.src=url; return null;
+}
+// Where along a guide the colour change under it is sharpest -- the spots
+// worth lining it up at, best first. At every 0.5 mm along the side it finds
+// the biggest colour step within 0.8 mm of the guide (so it still finds the
+// edge when the guide is a little off), averaged over 0.6 mm of the side so
+// one speck can't win, then keeps the best four at least 12 mm apart and
+// 4 mm clear of the corners. A viewing aid only: it never moves a guide.
+function phSpots(k){
+  const P=phPixels(), c=cards[cur]; if(!P) return null;
+  const g=c.g, pm=c.pxPerMm, vert='lr'.includes(k[1]), a=c.guideAngleDeg||0;
+  const key=`${k}:${Math.round(g[k])}:${a.toFixed(2)}`;
+  if(P.cache[key]) return P.cache[key];
+  const {cx,cy}=guidePivot(c);
+  const px=(x,y)=>{ const q=a?rotatePoint(x,y,cx,cy,a):{x,y};
+    const ix=Math.round(q.x*P.sx), iy=Math.round(q.y*P.sy);
+    if(ix<0||iy<0||ix>=P.W||iy>=P.H) return null;
+    const o=(iy*P.W+ix)*4; return [P.d[o],P.d[o+1],P.d[o+2]]; };
+  const at=(along,across)=>vert?px(across,along):px(along,across);
+  // clear of the corners: the card's own for a cut edge, the frame's (it is
+  // rounded too, and its curve reads as a strong but wrong step) for a frame
+  const inner=k[0]==='i';
+  const lo=(vert?(inner?g.it:g.ot):(inner?g.il:g.ol))+4*pm, hi=(vert?(inner?g.ib:g.ob):(inner?g.ir:g.or))-4*pm;
+  const span=0.8*pm, half=Math.max(1,0.15*pm), step=Math.max(1,0.05*pm);
+  const rows=[];
+  for(let s=lo;s<=hi;s+=0.5*pm){
+    let best=0;
+    for(let t=-span;t<=span;t+=step){
+      let sum=0,n=0;
+      for(const ds of [-0.3*pm,0,0.3*pm]){
+        const A=at(s+ds,g[k]+t-half), B=at(s+ds,g[k]+t+half);
+        if(A&&B){ sum+=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); n++; }
+      }
+      if(n) best=Math.max(best,sum/n);
+    }
+    rows.push({at:s,score:best});
+  }
+  const out=[];
+  rows.slice().sort((p,q)=>q.score-p.score)
+    .forEach(r=>{ if(out.length<4&&out.every(o=>Math.abs(o.at-r.at)>=12*pm)) out.push(r); });
+  return P.cache[key]=out;
+}
+// the Clearest spot button: shown on the phone once a guide is picked
+function phSpotUi(){
+  const btn=$('phSpot'), spots=phoneMode()&&lastGuide&&cards[cur]&&!phStraighten?phSpots(lastGuide):null;
+  btn.hidden=!(spots&&spots.length);
+  $('phSpotN').textContent=spots&&phSpotIx>=0?`${phSpotIx+1}/${spots.length}`:'';
+}
+$('phSpot').onclick=()=>{
+  const c=cards[cur], k=lastGuide, spots=k&&phSpots(k); if(!spots||!spots.length) return;
+  phSpotIx=(phSpotIx+1)%spots.length;
+  const [a,b]=phSpan(c,k); phAlongF[k]=(spots[phSpotIx].at-a)/(b-a);
+  paint();
+};
+// touch on the phone's card: press a handle to pick its guide; drag it across
+// to move the guide, along to move where the loupe looks
+(function(){
+  const cv=$('cv'); let st=null;
+  const isVert=k=>'lr'.includes(k[1]);
+  cv.addEventListener('pointerdown',e=>{
+    if(!phoneMode()||!cards[cur]||e.button>0) return;
+    phTouchAt=performance.now(); e.preventDefault();
+    const c=cards[cur], p=toLocalGuideFrame(e), sc=cv.getScreenCTM().a;
+    let best=null;
+    Object.keys(phAlongF).forEach(k=>{
+      const h=phHandleAt(c,k), d=Math.hypot(h.x-p.x,h.y-p.y)*sc;           // screen px
+      if(d<=26&&(!best||d<best.d)) best={k,d};
+    });
+    if(!best) return;                                                     // off a handle: nothing
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    const k=best.k, h=phHandleAt(c,k);
+    st={x:e.clientX,y:e.clientY,k,drag:false,off:{x:h.x-p.x,y:h.y-p.y}};
+    if(k!==lastGuide){ lastGuide=k; phKind=k[0]; phSpotIx=-1; paint(); }
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!st) return;
+    // a press only becomes a drag once it has really moved, so picking a
+    // handle never nudges its guide (and never un-confirms a card)
+    if(!st.drag){ if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<4) return; st.drag=true; }
+    const c=cards[cur], k=st.k, p=toLocalGuideFrame(e), x=p.x+st.off.x, y=p.y+st.off.y;
+    const [a,b]=phSpan(c,k);
+    set(k,isVert(k)?x:y);
+    phAlongF[k]=Math.max(.06,Math.min(.94,((isVert(k)?y:x)-a)/(b-a)));
+    lastGuide=k; phSpotIx=-1; paint();
+  });
+  const end=()=>{ st=null; };
+  cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+})();
 // More sheet: focus stays inside while open; Close, the scrim or Esc shut it
 let moreReturn=null;
 function openMore(){ moreReturn=document.activeElement; phone(); $('moreSheet').hidden=false; $('moreClose').focus(); }
