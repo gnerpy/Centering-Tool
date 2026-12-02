@@ -725,14 +725,13 @@ def trace_card(rgb: np.ndarray, ppmm: float, bg=None, lenient: bool = False,
 FA_CHUNK_MM = 4.0          # length of edge averaged into one profile
 FA_REF_MM = (0.5, 1.6)     # depth that is certainly border, in from the cut edge
 FA_SEARCH_MM = (1.3, 4.5)  # depth a full-art frame can sit at
-FA_PERSIST_MM = 0.25       # a change has to hold this long to count
-FA_Z = 4.0                 # how unlike the border counts as "not border"
 FA_SIDE_TOL_MM = 0.7       # a side this far from the others' median is art or text
 FA_STEP_MM = 0.25          # half-width of the before/after windows of a step
-FA_FIRST_FRAC = 0.4        # the frame is the first step this strong vs the strongest
-FA_MIN_STEP = 3.0          # weakest step a re-search will accept
+FA_MIN_STEP = 3.0          # weakest step a chunk can show the frame with
+FA_CLEAR_STEP = 6.0        # a step this sharp is a clear sighting; weaker ones count partly
+FA_LINE_SHARE = 0.7        # lines this close to the best support compete; the outermost wins
 FA_CHUNK_TOL_MM = 0.25     # a chunk agrees with its side within this
-FA_MIN_AGREEMENT = 0.7     # share of chunks that must agree to keep a side
+FA_MIN_AGREEMENT = 0.7     # share of chunks that must show the line to keep a side
 
 
 def _fa_smooth(v: np.ndarray) -> np.ndarray:
@@ -789,55 +788,98 @@ def _fa_norms(prof: np.ndarray, ppmm: float):
     return m, spread
 
 
-def _fa_leaves_border(prof: np.ndarray, ppmm: float):
-    """Depth (px) where the profile stops looking like the border, or None."""
-    m, spread = _fa_norms(prof, ppmm)
-    dc = np.abs(prof[:, :3] - m[:3]).sum(axis=1) / spread[:3].sum()
-    dt = np.abs(prof[:, 3] - m[3]) / spread[3]
-    score = np.maximum(dc, dt)
-    r0, r1 = int(FA_REF_MM[0] * ppmm), int(FA_REF_MM[1] * ppmm)
-    s0, s1 = int(FA_SEARCH_MM[0] * ppmm), int(FA_SEARCH_MM[1] * ppmm)
-    persist = max(3, int(round(FA_PERSIST_MM * ppmm)))
-    base = float(np.median(score[r0:r1]))
-    for i in range(max(1, s0), min(s1, len(score) - persist)):
-        if (score[i:i + persist] > FA_Z).all():
-            level = 0.5 * (float(np.median(score[i:i + persist])) + base)
-            j = i
-            while j > s0 and score[j - 1] >= level:
-                j -= 1
-            a, b = score[j - 1], score[j]
-            return (j - 1) + ((level - a) / (b - a) if b != a else 0.0)
-    return None
+def _fa_step_scores(prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """How sharp a step each depth in [lo, hi] mm is: (depth indices, scores, half-window).
 
-
-def _fa_first_step(prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
-    """The first clear step in [lo, hi] mm: (depth px, strength) or (None, 0)."""
+    A step compares the mean colour and texture just outside a depth with just
+    inside it, in units of the border's own spread, so a jump from silver to
+    black and a quiet change from rough foil to a smooth bar both register.
+    """
     k = max(2, int(round(FA_STEP_MM * ppmm)))
-    idx, scores = [], []
-    for i in range(max(k, int(lo_mm * ppmm)), min(len(prof) - k, int(hi_mm * ppmm))):
-        before, after = prof[i - k:i].mean(axis=0), prof[i:i + k].mean(axis=0)
-        idx.append(i)
-        scores.append(np.abs(after[:3] - before[:3]).sum() / spread[:3].sum()
-                      + abs(after[3] - before[3]) / spread[3])
-    if not idx:
-        return None, 0.0
-    scores = np.array(scores)
-    peak = scores.max()
+    i0, i1 = max(k, int(lo_mm * ppmm)), min(len(prof) - k, int(hi_mm * ppmm))
+    idx = np.arange(i0, i1)
+    if len(idx) == 0:
+        return idx, np.zeros(0), k
+    cs = np.concatenate([np.zeros((1, prof.shape[1])), np.cumsum(prof, axis=0)], axis=0)
+    before = (cs[idx] - cs[idx - k]) / k
+    after = (cs[idx + k] - cs[idx]) / k
+    scores = (np.abs(after[:, :3] - before[:, :3]).sum(axis=1) / spread[:3].sum()
+              + np.abs(after[:, 3] - before[:, 3]) / spread[3])
+    return idx, scores, k
+
+
+def _fa_subpixel(prof: np.ndarray, i: int, k: int) -> float:
+    """Where, near depth i, the profile is halfway from its outside to its inside."""
+    before, after = prof[i - k:i].mean(axis=0), prof[i:i + k].mean(axis=0)
+    span = after - before
+    total = float(np.dot(span, span)) or 1.0
+    vals = [float(np.dot(prof[j] - before, span)) / total for j in range(i - k, i + k)]
+    for jj in range(1, len(vals)):
+        if vals[jj - 1] < 0.5 <= vals[jj]:
+            return float(i - k + jj - 1 + (0.5 - vals[jj - 1]) / (vals[jj] - vals[jj - 1]))
+    return float(i)
+
+
+def _fa_peaks(prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """Every local maximum of the step score in [lo, hi] mm: [(depth px, strength)]."""
+    idx, scores, k = _fa_step_scores(prof, ppmm, lo_mm, hi_mm, spread)
+    out = []
     for n in range(len(scores)):
         left = scores[n - 1] if n > 0 else -1.0
         right = scores[n + 1] if n + 1 < len(scores) else -1.0
-        if scores[n] >= FA_FIRST_FRAC * peak and scores[n] >= left and scores[n] >= right:
-            i = idx[n]
-            before, after = prof[i - k:i].mean(axis=0), prof[i:i + k].mean(axis=0)
-            span = after - before
-            total = float(np.dot(span, span)) or 1.0
-            vals = [float(np.dot(prof[j] - before, span)) / total for j in range(i - k, i + k)]
-            for jj in range(1, len(vals)):
-                if vals[jj - 1] < 0.5 <= vals[jj]:
-                    frac = (0.5 - vals[jj - 1]) / (vals[jj] - vals[jj - 1])
-                    return float(i - k + jj - 1 + frac), float(scores[n])
-            return float(i), float(scores[n])
-    return None, 0.0
+        if scores[n] >= left and scores[n] >= right:
+            out.append((_fa_subpixel(prof, int(idx[n]), k), float(scores[n])))
+    return out
+
+
+def _fa_line_at(depth: float, chunk_peaks: list, tol: float):
+    """The chunks that show an edge at `depth`: (median depth, chunks showing it, support).
+
+    A chunk shows it if any of its own steps (not just its strongest) of at
+    least FA_MIN_STEP sits within `tol`. That's the point: where artwork
+    crosses the border, a chunk has a louder edge deeper in, but the frame
+    is still there in it as a step of its own, and it still counts. Support
+    weighs each chunk by how clear its step is, up to FA_CLEAR_STEP, so the
+    clean stretches of an edge -- the few spots a person lines a guide up
+    on -- count fully and a faint step counts partly.
+    """
+    found = []
+    for peaks in chunk_peaks:
+        near = [(abs(d - depth), d, s) for d, s in peaks if abs(d - depth) <= tol and s >= FA_MIN_STEP]
+        if near:
+            _, d, s = min(near)
+            found.append((d, s))
+    if not found:
+        return None
+    ds = np.array([d for d, _ in found])
+    support = float(np.minimum(1.0, np.array([s for _, s in found]) / FA_CLEAR_STEP).sum())
+    return float(np.median(ds)), len(found), support
+
+
+def _fa_side(feats: np.ndarray, prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """The frame on one side within [lo, hi] mm: (depth px, share of chunks showing it) or None.
+
+    Each step of the side's median profile is a candidate line. The chunks
+    then vote on each one: a real frame is one straight line, so it shows up
+    at the same depth in nearly every chunk, where an edge in the artwork
+    shows up in only some of them. Two candidates the chunks place at the
+    same depth are one line. Of the lines with close to the best support,
+    the outermost is the frame -- the first real edge in from the cut, not a
+    stronger one inside the art.
+    """
+    tol = FA_CHUNK_TOL_MM * ppmm
+    chunk_peaks = [_fa_peaks(_fa_smooth(f), ppmm, lo_mm, hi_mm, spread) for f in feats]
+    lines = [ln for d, _ in _fa_peaks(prof, ppmm, lo_mm, hi_mm, spread)
+             if (ln := _fa_line_at(d, chunk_peaks, tol)) is not None]
+    kept = []
+    for ln in sorted(lines, key=lambda l: -l[2]):
+        if not any(abs(k[0] - ln[0]) <= tol for k in kept):
+            kept.append(ln)
+    if not kept:
+        return None
+    best = max(l[2] for l in kept)
+    depth, shown, _ = min((l for l in kept if l[2] >= FA_LINE_SHARE * best), key=lambda l: l[0])
+    return depth, shown / len(feats)
 
 
 def full_art_frame(rgb: np.ndarray, cut: dict, ppmm: float) -> dict:
@@ -848,65 +890,50 @@ def full_art_frame(rgb: np.ndarray, cut: dict, ppmm: float) -> dict:
     millimetres of edge into one profile cancels the speckle and leaves the
     frame as a clean step, and texture is measured alongside colour, because
     some frames open onto a flat black bar barely darker than the border but
-    far smoother. Each side's profile is the median across its chunks, so art
-    crossing the frame in places, or the copyright line printed inside the
-    bottom border, is outvoted.
+    far smoother.
+
+    Each side is read the way a person places the guide by eye: find the
+    straight line the clear stretches of the edge agree on, and ignore the
+    stretches where the art, the name bar or the attack text crosses it (see
+    _fa_side). A side needs FA_MIN_AGREEMENT of its chunks to show that line,
+    or it is left to a person.
 
     A full-art border is printed close to the same width all round, so a side
-    landing far from the others is art or text, not frame -- that side is
-    searched again only near the others' width, for the first clear step.
-    Every side then has to be confirmed by its own chunks: at least 70% of
-    them must find the same edge. Cards whose art runs to the cut edge with
-    no printed frame at all fail that and are left to a person.
+    landing far from the others' median is art or text, not frame -- that
+    side is searched again only near the others' width.
     """
-    first, profs = {}, {}
+    data = {}
     for side in SIDES:
-        o, centres, feats = _fa_profiles(rgb, side, cut, ppmm)
+        _, _, feats = _fa_profiles(rgb, side, cut, ppmm)
         if len(feats) < 4:
-            first[side], profs[side] = None, None
+            data[side] = None
             continue
-        profs[side] = _fa_smooth(np.median(feats, axis=0))
-        first[side] = _fa_leaves_border(profs[side], ppmm)
+        prof = _fa_smooth(np.median(feats, axis=0))
+        data[side] = (feats, prof, _fa_norms(prof, ppmm)[1])
+
+    def read(side, lo_mm, hi_mm):
+        feats, prof, spread = data[side]
+        return _fa_side(feats, prof, ppmm, lo_mm, hi_mm, spread)
+
+    lo, hi = FA_SEARCH_MM
+    first = {s: read(s, lo, hi) if data[s] else None for s in SIDES}
+    ok = {s: r for s, r in first.items() if r is not None and r[1] >= FA_MIN_AGREEMENT}
 
     out = {}
     for side in SIDES:
-        prof = profs[side]
-        if prof is None:
+        if data[side] is None:
             out[side] = (None, 0.0)
             continue
-        others = [v for k, v in first.items() if k != side and v is not None]
-        ref = float(np.median(others)) if len(others) >= 2 else None
-        inset = first[side]
-        if inset is None or ref is None or abs(inset - ref) > FA_SIDE_TOL_MM * ppmm:
-            if ref is None:
-                out[side] = (None, 0.0)
-                continue
-            m, spread = _fa_norms(prof, ppmm)
-            inset, strength = _fa_first_step(prof, ppmm, max(FA_SEARCH_MM[0], ref / ppmm - FA_SIDE_TOL_MM),
-                                             ref / ppmm + FA_SIDE_TOL_MM, spread)
-            if inset is None or strength < FA_MIN_STEP:
-                out[side] = (None, 0.0)
-                continue
-        # The frame is the first edge in from the cut. Where the border itself
-        # is noisy (the copyright line on the bottom) the "unlike the border"
-        # test can trip late, past a real but quiet edge -- a border opening
-        # onto a black bar barely darker than itself. Look back toward the cut
-        # for a clear step and take it if there is one.
-        m, spread = _fa_norms(prof, ppmm)
-        earlier, strength = _fa_first_step(prof, ppmm, max(FA_SEARCH_MM[0], inset / ppmm - FA_SIDE_TOL_MM),
-                                           inset / ppmm + 0.1, spread)
-        if earlier is not None and earlier < inset and strength >= FA_MIN_STEP:
-            inset = earlier
-        # every chunk on the side re-checks the edge independently
-        _, _, feats = _fa_profiles(rgb, side, cut, ppmm)
-        m, spread = _fa_norms(prof, ppmm)
-        agree = 0
-        for f in feats:
-            c_inset, _ = _fa_first_step(_fa_smooth(f), ppmm, inset / ppmm - 0.5, inset / ppmm + 0.5, spread)
-            if c_inset is not None and abs(c_inset - inset) <= FA_CHUNK_TOL_MM * ppmm:
-                agree += 1
-        share = agree / len(feats)
-        out[side] = (inset, share) if share >= FA_MIN_AGREEMENT else (None, share)
+        found = first[side]
+        others = [r[0] for s, r in ok.items() if s != side]
+        if len(others) >= 2:
+            ref = float(np.median(others))
+            if side not in ok or abs(found[0] - ref) > FA_SIDE_TOL_MM * ppmm:
+                found = read(side, max(lo, ref / ppmm - FA_SIDE_TOL_MM), ref / ppmm + FA_SIDE_TOL_MM)
+        if found is None or found[1] < FA_MIN_AGREEMENT:
+            out[side] = (None, 0.0 if found is None else found[1])
+        else:
+            out[side] = found
     return out
 
 
@@ -1446,6 +1473,15 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
                 continue
             frame[side] = pos
             confs.append(max(0.0, min(1.0, fit[3] * (1.0 - min(fit[2] / 6.0, 1.0)))))
+        # A full-art card whose foil the colour band only half-matched: the
+        # sides the band couldn't place straight get the full-art reader
+        # instead of going straight to the rough guess. Bordered cards never
+        # get here, and a side the band did place is left alone.
+        if traced["kind"] == "full-art" and any(frame[s] is None for s in SIDES):
+            for side, (inset, agree) in full_art_frame(arr, cut, ppmm).items():
+                if frame[side] is None and inset is not None and 0.7 <= inset / ppmm <= 6.5:
+                    frame[side] = cut[side] + inset if side in ("left", "top") else cut[side] - inset
+                    confs[SIDES.index(side)] = agree
         result["frameConfidence"] = round(float(np.mean(confs)), 3)
     else:
         frame = {s: None for s in SIDES}
