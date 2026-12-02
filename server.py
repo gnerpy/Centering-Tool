@@ -1,38 +1,80 @@
-"""Local web service for the centering bench.
+"""Web service for the centering bench.
 
-Runs on this machine only.  Scans stay on disk; nothing is uploaded.
+Locally it runs on this machine only and reads scans straight from disk:
 
     centering-bench\\.venv\\Scripts\\python.exe centering-bench\\server.py
+
+Hosted (see the Dockerfile and README), BENCH_DATA points at a persistent
+folder that holds everything the bench reads and writes. Anyone can measure a
+picture through the job endpoints (/api/jobs, see jobs.py), with limits on
+size and rate; the owner signs in once at /owner with BENCH_OWNER_KEY to lift
+the limits, feed the tuning data, and use the server-side Library.
 """
 
 from __future__ import annotations
 
 import csv
 import hashlib
+import hmac
 import io
 import json
 import os
 import re
 import statistics
 import sys
+import threading
 import time
 import webbrowser
+from collections import deque
 from datetime import datetime
 
-import numpy as np
-from flask import Flask, jsonify, request, send_file, send_from_directory
+from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
 from PIL import Image, ImageOps
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 import detect
+import jobs
 import photo
 
 PORT = int(os.environ.get("BENCH_PORT", "8787"))
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCANS = os.path.abspath(os.environ.get("BENCH_SCANS", os.path.dirname(HERE)))
+# Hosted, everything the bench writes lives under one folder on a persistent
+# disk, and "scans" is a folder inside it you copy scans into, instead of the
+# folder above the code. Unset, nothing changes from running it at home.
+DATA = os.path.abspath(os.environ["BENCH_DATA"]) if os.environ.get("BENCH_DATA") else None
+_BASE = DATA or HERE
+SCANS = os.path.abspath(os.environ.get(
+    "BENCH_SCANS", os.path.join(DATA, "scans") if DATA else os.path.dirname(HERE)))
 SAMPLES = os.path.join(HERE, "samples")     # ships with the repo, so a fresh
-RESULTS = os.path.join(HERE, "results")     # clone has something to open
-UPLOADS = os.path.join(HERE, "uploads")     # dropped in through the upload modal
+RESULTS = os.path.join(_BASE, "results")    # clone has something to open
+UPLOADS = os.path.join(_BASE, "uploads")    # dropped in through the upload modal
+HOSTED = DATA is not None
+# The owner key lifts visitor limits, is the only way into tuning data, and
+# opens the server-side Library. A hosted bench won't start without one.
+OWNER_KEY = os.environ.get("BENCH_OWNER_KEY", "")
+if HOSTED and not OWNER_KEY:
+    raise SystemExit("BENCH_DATA is set (hosted mode) but BENCH_OWNER_KEY is not -- "
+                     "set an owner key before putting the bench on a network.")
+if HOSTED:
+    os.makedirs(SCANS, exist_ok=True)
+JOBS_DIR = os.path.join(_BASE, "jobs")
+
+
+def _env_num(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+# Limits for visitors without the owner key. The owner (and anyone running the
+# bench at home) gets the global 300 MB cap and no pixel or rate limit.
+VISITOR_MAX_BYTES = int(_env_num("BENCH_VISITOR_MAX_MB", 20) * 1024 * 1024)
+VISITOR_MAX_PIXELS = int(_env_num("BENCH_VISITOR_MAX_MP", 50) * 1_000_000)
+VISITOR_JOBS_PER_HOUR = int(_env_num("BENCH_VISITOR_JOBS_PER_HOUR", 10))
+MAX_WAITING_JOBS = int(_env_num("BENCH_MAX_WAITING", 20))  # past this, "busy, try again"
+JOB_TTL_HOURS = _env_num("BENCH_JOB_TTL_HOURS", 24)
 SUFFIXES = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp")
 
 # What you did to each sheet -- guides, rotations, which cards are confirmed --
@@ -40,7 +82,7 @@ SUFFIXES = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp")
 # same on both machines. This is what tells the Scan inbox a sheet is finished.
 STATE_DIR = os.path.join(RESULTS, "sheets")
 # Thumbnails are cheap to rebuild and are images, so they stay out of git.
-THUMBS = os.path.join(HERE, ".thumbs")
+THUMBS = os.path.join(_BASE, ".thumbs")
 CARD_THUMBS = os.path.join(THUMBS, "cards")
 
 # Fine-tuning: every confirmed card appends a record here (see /api/calibration),
@@ -58,8 +100,164 @@ MAX_TRACE_BIAS_MM = 0.4  # never let the learned shift move a trace further than
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024  # a phone photo batch, not a mistake
+if os.environ.get("BENCH_BEHIND_PROXY") == "1":
+    # Behind Caddy: trust its X-Forwarded-For (for per-visitor limits) and
+    # X-Forwarded-Proto (so the owner cookie is marked Secure). Only behind a
+    # proxy -- otherwise anyone could claim any address.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 _analysis: dict[str, dict] = {}
 _progress: dict[str, str] = {}
+_jobs: jobs.JobManager | None = None
+_jobs_lock = threading.Lock()
+
+
+def _job_manager() -> jobs.JobManager:
+    """Made on first use, so importing server.py (as a worker process does on
+    Windows) never starts a pool or a sweeper thread."""
+    global _jobs
+    with _jobs_lock:
+        if _jobs is None:
+            _jobs = jobs.JobManager(JOBS_DIR, ttl_hours=JOB_TTL_HOURS)
+        return _jobs
+
+
+# -- the owner ----------------------------------------------------------------
+
+OWNER_COOKIE = "bench_owner"
+
+
+def _owner_token() -> str:
+    # the cookie holds a keyed hash, never the key itself
+    return hmac.new(OWNER_KEY.encode(), b"centering-bench-owner-v1", hashlib.sha256).hexdigest()
+
+
+def _is_owner() -> bool:
+    """At home there's only the owner. Hosted, it's whoever holds the cookie."""
+    if not HOSTED:
+        return True
+    given = request.cookies.get(OWNER_COOKIE, "")
+    return bool(given) and hmac.compare_digest(given, _owner_token())
+
+
+# The server-side Library and the path-based measuring endpoints read and
+# write one shared set of files, so hosted they belong to the owner alone.
+# Visitors measure through /api/jobs and keep their Library in their browser.
+_OWNER_ONLY = ("/api/inbox", "/api/thumb", "/api/sheet-state", "/api/dismiss",
+               "/api/library", "/api/upload", "/api/progress", "/api/analyse",
+               "/api/card.jpg", "/api/rotate", "/api/export")
+
+
+@app.before_request
+def _owner_only_routes():
+    if HOSTED and request.path.startswith(_OWNER_ONLY) and not _is_owner():
+        return jsonify({"error": "That part of the bench needs the owner key."}), 403
+    return None
+
+
+_OWNER_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in</title>
+<style>body{{font:16px system-ui,sans-serif;background:#2a1f2b;color:#f4e9ef;display:grid;
+place-items:center;min-height:100vh;margin:0}}form{{display:grid;gap:12px;width:min(320px,90vw)}}
+input,button{{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #6b4a63;
+background:#3a2838;color:inherit}}button{{background:#c86e95;color:#1d141c;border:0;cursor:pointer}}
+p{{margin:0;color:#d9a7bd}}</style></head><body>
+<form method="post" action="/owner"><h1 style="margin:0;font-size:22px">{title}</h1>
+<p>{note}</p>{field}</form></body></html>"""
+
+
+@app.get("/owner")
+def owner_page():
+    if _is_owner():
+        return _OWNER_PAGE.format(
+            title="Signed in as owner",
+            note="Limits are lifted on this browser, and your confirmations tune the guesses.",
+            field='<a href="/" style="color:#f4e9ef">Back to the bench</a>'
+                  '<a href="/owner/sign-out" style="color:#d9a7bd">Sign out</a>')
+    return _OWNER_PAGE.format(
+        title="Owner sign-in", note="Only needed by the person running this bench.",
+        field='<input type="password" name="key" placeholder="Owner key" autofocus '
+              'autocomplete="current-password" required><button>Sign in</button>')
+
+
+_owner_attempts: dict[str, deque] = {}
+
+
+@app.post("/owner")
+def owner_sign_in():
+    if not HOSTED:
+        return redirect("/")
+    if not _allow(_owner_attempts, request.remote_addr or "?", 10, 3600):
+        return "Too many tries. Wait an hour and try again.", 429
+    given = request.form.get("key", "")
+    if not hmac.compare_digest(given.encode(), OWNER_KEY.encode()):
+        return _OWNER_PAGE.format(
+            title="Owner sign-in", note="That key isn't right.",
+            field='<input type="password" name="key" placeholder="Owner key" autofocus '
+                  'autocomplete="current-password" required><button>Sign in</button>'), 401
+    resp = redirect("/")
+    resp.set_cookie(OWNER_COOKIE, _owner_token(), max_age=365 * 24 * 3600,
+                    secure=request.is_secure, httponly=True, samesite="Lax")
+    return resp
+
+
+@app.get("/owner/sign-out")
+def owner_sign_out():
+    resp = redirect("/")
+    resp.delete_cookie(OWNER_COOKIE)
+    return resp
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
+
+
+@app.get("/api/mode")
+def mode():
+    """Which Library the page should use. The owner keeps the server's
+    (results/, the scans folder); everyone else keeps one in their own browser
+    and measures through /api/jobs."""
+    owner = _is_owner()
+    return jsonify({"owner": owner, "hosted": HOSTED,
+                    "library": "server" if owner else "browser",
+                    "jobTtlHours": JOB_TTL_HOURS,
+                    "maxUploadMb": None if owner else VISITOR_MAX_BYTES // (1024 * 1024)})
+
+
+# -- visitor limits -----------------------------------------------------------
+
+_job_starts: dict[str, deque] = {}
+_limits_lock = threading.Lock()
+
+
+def _allow(log: dict[str, deque], who: str, limit: int, window_s: float) -> bool:
+    """A sliding-window rate limit: True, and counted, if `who` is under `limit`."""
+    now = time.time()
+    with _limits_lock:
+        hits = log.setdefault(who, deque())
+        while hits and hits[0] < now - window_s:
+            hits.popleft()
+        if len(hits) >= limit:
+            return False
+        hits.append(now)
+        if len(log) > 10_000:  # forget visitors who've gone quiet
+            for key in [k for k, v in log.items() if not v or v[-1] < now - window_s]:
+                del log[key]
+        return True
+
+
+@app.errorhandler(Exception)
+def _api_crash(exc):
+    """An unexpected crash in an /api route answers in JSON, not Flask's HTML
+    500 page -- otherwise the page can't parse the reply and wrongly says the
+    server can't be reached, when it is running and just hit a bug."""
+    from werkzeug.exceptions import HTTPException
+    if isinstance(exc, HTTPException):
+        return exc
+    app.logger.exception("Unhandled error on %s", request.path)
+    if request.path.startswith("/api/"):
+        return jsonify({"error": f"The server hit an error: {type(exc).__name__}: {exc}"}), 500
+    return "Internal server error", 500
 
 
 def _roots() -> list[tuple[str, str]]:
@@ -85,28 +283,68 @@ def _safe(path: str) -> str:
 
 
 def _looks_like_scan(path: str) -> bool:
-    """Mostly-blank, near-white background -- a flatbed scan, not a desk or table.
+    """A flatbed scan rather than a photo -- see jobs.looks_like_scan."""
+    return jobs.looks_like_scan(path)
 
-    A real phone photo's background is essentially never this uniformly
-    white, even a plain sheet of paper under room light. Cheap on purpose:
-    a coarse resize and the same neutral-and-bright test used everywhere
-    else in detect.py for platen.
-    """
+
+SCANNER_MIN_DPI = 300  # scanners write 600/1200/2400; phones write none, or 72
+
+
+def _scanner_dpi(path: str) -> bool:
+    """Whether the file records a scanner's resolution. Read from the header
+    only, so it's cheap even on a 100 MB scan."""
     try:
-        sheet = detect.get_sheet(path)
-        small = np.asarray(sheet.image.resize((400, max(1, round(400 * sheet.h / sheet.w)))))
-        return float(detect._white_mask(small).mean()) > 0.35
+        with Image.open(path) as im:
+            dpi = im.info.get("dpi")
     except Exception:
         return False
+    return bool(dpi) and min(float(dpi[0]), float(dpi[1])) >= SCANNER_MIN_DPI
+
+
+_photo_kind: dict[tuple[str, int, int], bool] = {}
 
 
 def _is_photo(path: str) -> bool:
-    """Uploaded photos get perspective-corrected, unless the upload is
-    actually a flatbed scan someone dropped through the modal instead of
-    copying into the scans folder -- that gets the proper multi-card path."""
-    if os.path.commonpath([path, os.path.abspath(UPLOADS)]) != os.path.abspath(UPLOADS):
+    """Phone photos get perspective-corrected; flatbed scans get the multi-card
+    sheet path.
+
+    Uploads are judged on the image alone: a scan dropped through the modal
+    shows the scanner's white platen. A file in the scans or samples folder is
+    a scan unless it looks nothing like one *and* carries no scanner
+    resolution. Without that second test a sheet packed with cards (little
+    platen left showing) would read as a photo; without the first, a phone
+    photo saved next to the scans goes down the sheet path, which takes the
+    desk or table as one giant card running off every edge -- "Cut off".
+
+    Cached by path, size and mtime: this runs on every render, and the
+    platen check loads the whole image."""
+    try:
+        stat = os.stat(path)
+    except OSError:
         return False
-    return not _looks_like_scan(path)
+    full = os.path.abspath(path)
+    tag = (full, stat.st_size, stat.st_mtime_ns)
+    if tag not in _photo_kind:
+        if _in_uploads(full):
+            _photo_kind[tag] = not _looks_like_scan(full)
+        else:
+            _photo_kind[tag] = not _scanner_dpi(full) and not _looks_like_scan(full)
+    return _photo_kind[tag]
+
+
+def _in_uploads(path: str) -> bool:
+    uploads = os.path.abspath(UPLOADS)
+    try:
+        return os.path.commonpath([os.path.abspath(path), uploads]) == uploads
+    except ValueError:  # a different drive
+        return False
+
+
+def _remember_kind(path: str, is_photo: bool) -> None:
+    """Record how a file was actually measured, when _analyse had to fall back
+    from its first guess, so rendering and rotating use the same path."""
+    stat = os.stat(path)
+    _photo_kind[(os.path.abspath(path), stat.st_size, stat.st_mtime_ns)] = is_photo
 
 
 def _analyse(path: str, refresh: bool = False) -> dict:
@@ -116,18 +354,41 @@ def _analyse(path: str, refresh: bool = False) -> dict:
             _progress[key] = label
             print(f"[analyse] {os.path.basename(key)}: {label}", flush=True)
 
+        def as_photo() -> dict:
+            card = photo.analyse_photo(key, progress=report)
+            if "error" in card:
+                raise ValueError(card["error"])
+            return {"sheet": {"path": key, "name": os.path.basename(key), "dpi": None},
+                    "cards": [card]}
+
         start = time.perf_counter()
         try:
-            if _is_photo(key):
-                card = photo.analyse_photo(key, progress=report)
-                if "error" in card:
-                    raise ValueError(card["error"])
-                _analysis[key] = {
-                    "sheet": {"path": key, "name": os.path.basename(key), "dpi": None},
-                    "cards": [card],
-                }
-            else:
-                _analysis[key] = detect.analyse_sheet(key, progress=report)
+            looks_photo = _is_photo(key)
+            first, second = ((as_photo, lambda: detect.analyse_sheet(key, progress=report))
+                             if looks_photo else
+                             (lambda: detect.analyse_sheet(key, progress=report), as_photo))
+            # Uploads only get a second try: the scans folder always held scans,
+            # and an empty sheet there should stay an empty sheet, as before.
+            retry = _in_uploads(key)
+            try:
+                result = first()
+                if retry and not result["cards"]:
+                    raise ValueError("no cards found on the scan")
+            except ValueError as first_error:
+                # The guess was wrong -- most often an upload packed edge to edge
+                # with cards (little white platen showing), which reads as a photo.
+                if not retry:
+                    raise
+                try:
+                    result = second()
+                except Exception:
+                    raise first_error
+                if not result["cards"]:
+                    raise first_error
+                _remember_kind(key, not looks_photo)
+                print(f"[analyse] {os.path.basename(key)}: measured as a "
+                      f"{'scan' if looks_photo else 'photo'} after all", flush=True)
+            _analysis[key] = result
         finally:
             _progress.pop(key, None)
         print(f"[analyse] {os.path.basename(key)} done in "
@@ -149,35 +410,17 @@ def _render(base_image: Image.Image, card: dict) -> Image.Image:
 def _turn_card(key: str, data: dict, index: int, turns: int) -> dict:
     """Measure one card again with `turns` absolute quarter turns, in place."""
     card = data["cards"][index]
-    turns %= 4
     if _is_photo(key):
         cached = photo.get_cached(key)
-        margin_mm = cached.get("knownRectMarginMm")
-        w0, h0 = cached["crop"].size
-        # a quarter turn swaps width and height; known_rect is orientation-specific,
-        # so it has to be recomputed for the post-rotation size, not reused as-is.
-        post_w, post_h = (h0, w0) if turns % 2 else (w0, h0)
-        known_rect = (photo.known_rect_for_size(post_w, post_h, cached["ppmm"], margin_mm)
-                      if margin_mm is not None else None)
-        fresh = detect._analyse_crop(cached["crop"], cached["ppmm"], quarter_turns=turns,
-                                      bg=cached["bg"], lenient=True,
-                                      extra_depths=() if known_rect else photo.TOPLOADER_DEPTHS_MM,
-                                      known_rect=known_rect)
-        if known_rect:
-            fresh["refinedFromOversizedTrace"] = True
-        # box/cropBox describe a region of the cached (pre-rotation) image, which
-        # _render crops before applying quarterTurns -- so these stay in that
-        # image's own coordinate space regardless of how many turns were requested.
-        fresh.update({"index": index, "box": [0, 0, w0, h0], "cropBox": [0, 0, w0, h0],
-                      "dpi": None, "photo": True, "localization": card.get("localization")})
-        ppmm = cached["ppmm"]
+        base = cached["crop"]
+        info = {"kind": "photo", "ppmm": cached["ppmm"], "bg": cached["bg"],
+                "knownRectMarginMm": cached.get("knownRectMarginMm"),
+                "refineKnownRect": cached.get("refineKnownRect", True)}
     else:
         sheet = detect.get_sheet(key)
-        region = {"index": index, "box": card["box"], "cropBox": card["cropBox"]}
-        fresh = detect.analyse_card(sheet, region, quarter_turns=turns)
-        ppmm = sheet.px_per_mm
-    if fresh.get("frame"):
-        fresh["measurement"] = detect.measure(fresh["cut"], fresh["frame"], ppmm)
+        base = sheet.image.crop(tuple(card["cropBox"]))
+        info = {"kind": "sheet", "ppmm": sheet.px_per_mm, "dpi": sheet.dpi}
+    fresh = jobs.remeasure(base, info, card, index, turns)
     data["cards"][index] = fresh
     return fresh
 
@@ -270,6 +513,53 @@ def _progress_of(state: dict | None) -> dict:
     return {"status": status, "confirmed": confirmed, "complete": complete}
 
 
+_content_ids: dict[tuple[str, int, int], str] = {}
+_STATUS_RANK = {"done": 3, "progress": 2, "started": 1, "new": 0}
+_SOURCE_RANK = {"scans": 0, "uploads": 1, "samples": 2}
+
+
+def _content_id(full: str, stat: os.stat_result) -> str:
+    """A hash of the file's bytes, so the same picture is recognised under any
+    name or folder. Cached by path, size and mtime: scans run to 100 MB."""
+    key = (full, stat.st_size, stat.st_mtime_ns)
+    if key not in _content_ids:
+        digest = hashlib.sha1()
+        with open(full, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(chunk)
+        _content_ids[key] = digest.hexdigest()
+    return _content_ids[key]
+
+
+def _sheet_files() -> list[tuple[str, str, str, os.stat_result]]:
+    """Every image the bench can read, as (source label, name, path, stat)."""
+    found = []
+    for label, root in _roots():
+        if not os.path.isdir(root):
+            continue
+        for name in os.listdir(root):
+            full = os.path.join(root, name)
+            if name.lower().endswith(SUFFIXES) and os.path.isfile(full):
+                found.append((label, name, full, os.stat(full)))
+    return found
+
+
+def _same_picture(size: int, digest: str) -> tuple[str, str] | None:
+    """(source label, name) of a file already on disk with exactly these bytes."""
+    for label, name, full, stat in _sheet_files():
+        if stat.st_size == size and _content_id(full, stat) == digest:
+            return label, name
+    return None
+
+
+def _keep_order(row: dict) -> tuple:
+    """Which of several identical copies stands for the picture: the one you've
+    got furthest with, then the scans-folder original, then the plainest name
+    (img.png over the img-1.png a repeat upload made)."""
+    return (-_STATUS_RANK[row["status"]], _SOURCE_RANK.get(row["source"], 9),
+            len(row["name"]), row["name"])
+
+
 def _card_thumb_path(label: str, name: str, index: int) -> str:
     return os.path.join(CARD_THUMBS, f"{_state_stem(label, name)}__{index}.jpg")
 
@@ -292,37 +582,64 @@ def static_file(name):
     return send_from_directory(os.path.join(HERE, "static"), name)
 
 
+# The installable app (PLAN-public.md phase 3). Both live at the root: a
+# service worker only controls pages at or below its own path, and browsers
+# look for the manifest by the link in index.html. no-cache makes the browser
+# check for a new service worker on every visit, so a deploy reaches phones.
+@app.get("/sw.js")
+def service_worker():
+    resp = send_from_directory(os.path.join(HERE, "static"), "sw.js", mimetype="text/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/manifest.webmanifest")
+def web_manifest():
+    resp = send_from_directory(os.path.join(HERE, "static"), "manifest.webmanifest",
+                               mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.get("/api/inbox")
 def inbox():
     """Every image the bench can read that isn't finished yet, newest first.
 
     Finished sheets drop out (their cards are in the Library), and so do ones
     you dismissed -- those come back with ?dismissed=1 so they can be restored.
+
+    Byte-identical copies (a scan uploaded as well as sitting in the scans
+    folder, or uploaded twice) are one picture and get one tile, shown as the
+    copy you've got furthest with -- see _keep_order.
     """
+    files = _sheet_files()
+    size_count: dict[int, int] = {}
+    for *_, stat in files:
+        size_count[stat.st_size] = size_count.get(stat.st_size, 0) + 1
+    pictures: dict[str, list[dict]] = {}
+    for label, name, full, stat in files:
+        state = _load_state(label, name)
+        row = {
+            "name": name,
+            "path": full,
+            "source": label,
+            "sizeMb": round(stat.st_size / 1e6, 1),
+            "mtime": stat.st_mtime,
+            "modified": datetime.fromtimestamp(stat.st_mtime).strftime("%d %b %Y"),
+            "dismissed": bool(state and state.get("dismissed")),
+            **_progress_of(state),
+        }
+        # only a file that shares its size with another can be a copy, so
+        # only those are worth hashing
+        key = _content_id(full, stat) if size_count[stat.st_size] > 1 else full
+        pictures.setdefault(key, []).append(row)
     rows, dismissed, done = [], [], 0
-    for label, root in _roots():
-        if not os.path.isdir(root):
+    for copies in pictures.values():
+        row = min(copies, key=_keep_order)
+        if row["status"] == "done":
+            done += 1
             continue
-        for name in os.listdir(root):
-            full = os.path.join(root, name)
-            if not os.path.isfile(full) or not name.lower().endswith(SUFFIXES):
-                continue
-            state = _load_state(label, name)
-            prog = _progress_of(state)
-            if prog["status"] == "done":
-                done += 1
-                continue
-            stat = os.stat(full)
-            row = {
-                "name": name,
-                "path": full,
-                "source": label,
-                "sizeMb": round(stat.st_size / 1e6, 1),
-                "mtime": stat.st_mtime,
-                "modified": datetime.fromtimestamp(stat.st_mtime).strftime("%d %b %Y"),
-                **prog,
-            }
-            (dismissed if state and state.get("dismissed") else rows).append(row)
+        (dismissed if row.pop("dismissed") else rows).append(row)
     order = lambda r: (r["source"] == "samples", -r["mtime"])
     rows.sort(key=order)
     dismissed.sort(key=order)
@@ -512,13 +829,30 @@ def library_export():
 
 @app.post("/api/upload")
 def upload():
-    """Save picked or dropped photos into the uploads folder, from this machine only."""
+    """Save picked or dropped photos into the uploads folder, from this machine only.
+
+    A file whose bytes are already in the scans folder or uploads/ isn't saved
+    again -- a second copy would just be a second tile for the same picture.
+    """
     os.makedirs(UPLOADS, exist_ok=True)
-    saved, skipped = [], []
+    saved, skipped, already = [], [], []
     for file in request.files.getlist("files"):
         name = secure_filename(file.filename or "")
         if not name or not name.lower().endswith(SUFFIXES):
             skipped.append(file.filename or "(unnamed)")
+            continue
+        # land it under a name the inbox ignores until we know it's new
+        tmp = os.path.join(UPLOADS, f".incoming-{time.time_ns()}.part")
+        digest, size = hashlib.sha1(), 0
+        with open(tmp, "wb") as out:
+            for chunk in iter(lambda: file.stream.read(1 << 20), b""):
+                digest.update(chunk)
+                out.write(chunk)
+                size += len(chunk)
+        twin = _same_picture(size, digest.hexdigest())
+        if twin:
+            os.remove(tmp)
+            already.append({"name": file.filename or name, "source": twin[0], "existing": twin[1]})
             continue
         stem, ext = os.path.splitext(name)
         dest = os.path.join(UPLOADS, name)
@@ -526,11 +860,11 @@ def upload():
         while os.path.exists(dest):
             dest = os.path.join(UPLOADS, f"{stem}-{n}{ext}")
             n += 1
-        file.save(dest)
+        os.replace(tmp, dest)
         saved.append(os.path.basename(dest))
-    if not saved:
+    if not saved and not already:
         return jsonify({"error": "none of those looked like image files", "skipped": skipped}), 400
-    return jsonify({"saved": saved, "skipped": skipped})
+    return jsonify({"saved": saved, "skipped": skipped, "already": already})
 
 
 @app.get("/api/progress")
@@ -604,7 +938,13 @@ def export():
 
 @app.post("/api/calibration")
 def calibration():
-    """Append confirmed-card records (or retractions) for /api/tuning to learn from."""
+    """Append confirmed-card records (or retractions) for /api/tuning to learn from.
+
+    Only the owner's confirmations count: tuning moves everyone's starting
+    guesses, so one careless visitor mustn't be able to drag it off. A
+    visitor's records are accepted and dropped, so the page needs no special case."""
+    if not _is_owner():
+        return jsonify({"written": 0, "ignored": "only the owner's confirmations tune the bench"}), 202
     body = request.get_json(force=True)
     rows = body.get("rows", [])
     if not rows:
@@ -735,6 +1075,109 @@ def _compute_tuning() -> dict:
 @app.get("/api/tuning")
 def tuning():
     return jsonify(_compute_tuning())
+
+
+# -- jobs: measuring for anyone, no accounts (see jobs.py) ---------------------
+
+def _job_error(message: str, status: int):
+    return jsonify({"error": message}), status
+
+
+@app.post("/api/jobs")
+def create_job():
+    """Upload one picture and start measuring it. Answers {id} straight away;
+    poll GET /api/jobs/<id> for progress and the result."""
+    owner = _is_owner()
+    limit = app.config["MAX_CONTENT_LENGTH"] if owner else VISITOR_MAX_BYTES
+    if request.content_length and request.content_length > limit:
+        return _job_error(f"That file is too big -- the limit is {limit // (1024 * 1024)} MB. "
+                          "A phone photo is plenty.", 413)
+    manager = _job_manager()
+    if not owner:
+        if manager.waiting_count() >= MAX_WAITING_JOBS:
+            return _job_error("The bench is busy right now. Try again in a minute.", 503)
+        if not _allow(_job_starts, request.remote_addr or "?", VISITOR_JOBS_PER_HOUR, 3600):
+            return _job_error(f"That's {VISITOR_JOBS_PER_HOUR} pictures in the last hour, "
+                              "the most for now. Try again a bit later.", 429)
+    upload = request.files.get("file")
+    if not upload or not upload.filename:
+        return _job_error("No picture was sent.", 400)
+    name = secure_filename(upload.filename) or "picture"
+    ext = os.path.splitext(name)[1].lower()
+    if ext not in SUFFIXES:
+        return _job_error("That isn't a picture the bench can read (JPEG, PNG, TIFF, WebP).", 415)
+    job_id, folder = manager.create(name, owner)
+    original = os.path.join(folder, "original" + ext)
+    upload.save(original)
+    try:
+        with Image.open(original) as im:
+            width, height = im.size
+    except Exception:
+        manager.delete(job_id)
+        return _job_error("That file couldn't be read as a picture.", 415)
+    pixels = width * height
+    if not owner and pixels > VISITOR_MAX_PIXELS:
+        manager.delete(job_id)
+        return _job_error(f"That picture is {pixels / 1e6:.0f} megapixels; the limit is "
+                          f"{VISITOR_MAX_PIXELS / 1e6:.0f}. A phone photo is plenty.", 413)
+    manager.update_meta(folder, pixels=pixels, bytes=os.path.getsize(original))
+    manager.start(job_id, pixels)
+    return jsonify({"id": job_id, "expiresInHours": JOB_TTL_HOURS}), 201
+
+
+@app.get("/api/jobs/<job_id>")
+def job_status(job_id):
+    """{state: queued|waiting|running|done|error, stage?, error?, analysis?}.
+    `waiting` means it's held back until there's memory free to measure it."""
+    status = _job_manager().status(job_id)
+    if status is None:
+        return _job_error("That picture has expired or doesn't exist. Upload it again.", 404)
+    return jsonify(status)
+
+
+@app.get("/api/jobs/<job_id>/cards/<int:index>.jpg")
+def job_card_image(job_id, index):
+    folder = _job_manager().path(job_id)
+    view = os.path.join(folder, f"view-{index}.jpg") if folder else None
+    if not view or not os.path.isfile(view):
+        return _job_error("That card image isn't available.", 404)
+    width = max(100, min(jobs.VIEW_MAX_WIDTH, int(request.args.get("w", "900"))))
+    with Image.open(view) as im:
+        if im.size[0] <= width:
+            return send_file(view, mimetype="image/jpeg")
+        small = im.resize((width, max(1, round(im.size[1] * width / im.size[0]))), Image.LANCZOS)
+    buf = io.BytesIO()
+    small.save(buf, "JPEG", quality=88)
+    buf.seek(0)
+    return send_file(buf, mimetype="image/jpeg")
+
+
+@app.post("/api/jobs/<job_id>/cards/<int:index>/rotate")
+def job_rotate(job_id, index):
+    """Turn one card ({"turns": n} relative, or {"to": n} absolute) and measure it again."""
+    body = request.get_json(force=True, silent=True) or {}
+    manager = _job_manager()
+    status = manager.status(job_id)
+    if status is None:
+        return _job_error("That picture has expired or doesn't exist. Upload it again.", 404)
+    if status["state"] != "done":
+        return _job_error("That picture is still being measured.", 409)
+    cards = status["analysis"]["cards"]
+    if not 0 <= index < len(cards):
+        return _job_error("That card isn't in this picture.", 404)
+    turns = int(body["to"]) if "to" in body else cards[index]["quarterTurns"] + int(body.get("turns", 1))
+    try:
+        return jsonify(manager.rotate(job_id, index, turns))
+    except jobs.JobError as exc:
+        return _job_error(str(exc), 404)
+
+
+@app.delete("/api/jobs/<job_id>")
+def job_delete(job_id):
+    """Delete a picture now rather than waiting for it to expire."""
+    if _job_manager().delete(job_id):
+        return jsonify({"deleted": True})
+    return _job_error("That picture is still being measured, or is already gone.", 409)
 
 
 if __name__ == "__main__":

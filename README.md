@@ -5,7 +5,8 @@ sheet with several cards on it; it finds each one, turns it upright, straightens
 traces the cut edge and the printed frame, and gives you `L/R` and `T/B` in the form PSA
 prints on the flip — then lets you drag all eight guides before you trust the number.
 
-Runs entirely on your machine. Scans are read from disk and never uploaded.
+By default it runs entirely on your machine, reading scans from disk and uploading
+nothing. It can also be [hosted](#hosting-it) on a server of your own.
 
 ## Running it
 
@@ -26,6 +27,123 @@ $env:BENCH_SCANS = "D:\scans"; .\run.ps1
 ```
 
 `BENCH_PORT` changes the port (default 8787).
+
+## Hosting it
+
+The same app runs on a server in Docker, for anyone to use, with no accounts. The plan
+for getting there is in [PLAN-public.md](PLAN-public.md). The server side (phase 1) and
+the in-browser Library (phase 2) are built. The installable app (phase 3) is built
+too: it installs to a phone's home screen or a computer's app
+list and opens full screen, and it opens without a connection (measuring still needs
+one). Installing needs HTTPS, which both hosting setups below provide. The in-app
+camera (phase 3c) is built too: on a phone, **Take photo** opens a camera inside the
+app on the main back lens (never the 0.5× ultra-wide), at 2× where the phone allows,
+with a card frame and a bubble level.
+
+The page asks `/api/mode` which Library to use. The owner (at home, or signed in with
+the owner key) gets the server's, exactly as before. Everyone else gets one kept in
+their own browser (IndexedDB, `static/store.js`): each upload goes to `/api/jobs`, and
+once it's measured the analysis and card pictures are copied into the browser, so the
+sheet still opens, edits and confirms after the server deletes the picture. Only
+turning a card needs the server's copy. The Library page has **Back up** and
+**Restore** (one `.json` file, pictures included) and a CSV export. To try the visitor
+version at home, open `http://127.0.0.1:8787/?lib=browser`.
+
+**Who can do what.**
+
+- **Visitors** measure pictures through `/api/jobs`. Each upload becomes a job under a
+  random id that nothing lists, and it's deleted after 24 h. Visitor limits:
+  - 20 MB and 50 MP per picture
+  - 10 pictures an hour per address
+  - a "busy" answer once 20 jobs are waiting
+- **The owner** signs in once at `/owner` with `BENCH_OWNER_KEY`, which sets a
+  year-long cookie. The owner has no limits, uses the server-side Library and Scan
+  pages, and is the only one whose confirmations feed `/api/tuning`. Visitors' pages
+  don't send calibration records, and the server drops any that arrive.
+
+**Measuring in parallel.** Each analysis runs in a worker process, one per CPU core
+(at most 8). Each job first reserves an estimate of its memory, at 35 bytes a pixel,
+from a budget of 75% of the server's RAM. Phone photos (about 6 MP, about 0.4 GB
+reserved) run side by side. A job that doesn't fit waits and reports `waiting`. A full
+1200 dpi sheet reserves about 2.3 GB, so on a 4 GB server it runs alone for its
+40–60 s. An 8 GB server lets visitors carry on beside it.
+
+**Photo warnings.** A finished job's `analysis.warnings` lists, without blocking the
+measurement:
+
+- `ultra-wide-lens`: the photo's EXIF says it came from a 0.5× lens, whose curvature
+  `photo.py` can't undo
+- `steep-angle`: the card's outline is more than 10% keystoned
+
+**What the server needs.** At least 4 GB of RAM: a 1200 dpi letter-size sheet is
+about 400 MB in memory before detection even starts. It also needs a persistent disk,
+since jobs, the owner's Library and calibration all live in `/data` inside the
+container. A small VPS (Hetzner, DigitalOcean, Linode) with Docker installed and a
+domain name pointed at it is enough.
+
+**On the server:**
+
+```sh
+git clone <this repo> && cd centering-bench
+cp .env.example .env      # set BENCH_DOMAIN and BENCH_OWNER_KEY
+docker compose up -d --build
+```
+
+`compose.yaml` runs the bench behind [Caddy](https://caddyserver.com), which fetches the
+HTTPS certificate for `BENCH_DOMAIN` by itself. Then visit `https://<domain>/owner`
+once on each of your devices.
+
+**The API** (all JSON except images):
+
+| Call | What it does |
+|---|---|
+| `GET /api/mode` | `{owner, hosted, library: server / browser, jobTtlHours, maxUploadMb}` |
+| `POST /api/jobs` (form field `file`) | Upload a picture → `{id, expiresInHours}` |
+| `GET /api/jobs/<id>` | `{state: queued / waiting / running / done / error, stage, error, analysis}` |
+| `GET /api/jobs/<id>/cards/<i>.jpg?w=1500` | A card, upright and deskewed |
+| `POST /api/jobs/<id>/cards/<i>/rotate` | `{"turns": 1}` or `{"to": 2}` → the re-measured card |
+| `DELETE /api/jobs/<id>` | Delete the picture now |
+
+**Hosted mode** is set by `BENCH_DATA` (the Dockerfile sets it to `/data`):
+
+| Variable | Hosted behaviour |
+|---|---|
+| `BENCH_DATA` | `results/`, `uploads/`, `jobs/`, `.thumbs/` and a `scans/` folder all live here instead of next to the code |
+| `BENCH_OWNER_KEY` | Required. The server refuses to start in hosted mode without one |
+| `BENCH_SCANS` | Defaults to `$BENCH_DATA/scans` instead of the folder above the code |
+| `BENCH_BEHIND_PROXY` | `1` behind Caddy (set in `compose.yaml`), so per-visitor limits see real addresses |
+| `BENCH_VISITOR_MAX_MB`, `BENCH_VISITOR_MAX_MP`, `BENCH_VISITOR_JOBS_PER_HOUR`, `BENCH_MAX_WAITING`, `BENCH_JOB_TTL_HOURS` | Visitor limits; defaults 20, 50, 10, 20, 24 |
+| `BENCH_CPUS`, `BENCH_MEMORY` | Read by both compose files: the container's CPU and memory caps, defaults `4` and `4g`. The bench sizes its worker pool and memory budget (75%) from them. Logs are capped at 30 MB |
+
+**Bringing your Library along.** The Library is the JSON in `results/sheets/`, and it
+points at the scan files by name. Copy `results/` to the volume, and put the scans
+themselves where they were at home: anything from the folder above this one goes into
+`scans/`, and anything you uploaded goes into `uploads/`:
+
+```sh
+docker compose cp results bench:/data/
+docker compose cp uploads bench:/data/
+docker compose cp ../my-scans/. bench:/data/scans/
+```
+
+For a 100 MB scan, uploading through the app is slow on a home connection. Phone photos
+or `scp`-ing scans straight into `scans/` both work better.
+
+**Cloudflare instead of Caddy.** `compose.cloudflare.yaml` swaps Caddy for a Cloudflare
+Tunnel: no open ports and no certificate to manage, on a VPS or a PC at home. Create a
+tunnel in the Cloudflare dashboard with a public hostname pointing at
+`http://bench:8787`, put its token in `.env` as `CLOUDFLARE_TUNNEL_TOKEN`, then run
+`docker compose -f compose.cloudflare.yaml up -d --build`. The measuring still runs in
+the bench container, since Cloudflare Pages and Workers can't run the Python detection.
+Two limits apply: Cloudflare's free plan refuses uploads over 100 MB, so the biggest
+1200 dpi scans are better copied into `scans/` directly, and a request may take at most
+100 s, which is fine because the page checks a job's progress rather than waiting on it.
+
+**Other hosts.** Anything that runs a Dockerfile with a persistent volume at `/data`
+works the same way: Fly.io, Railway, or Render with a disk. Set `BENCH_OWNER_KEY` as a
+secret, give it 4 GB of RAM, and make sure the host serves it over HTTPS. Run one
+instance only: the worker pool, the memory budget and the owner's open sheet all live
+in that one process. Add RAM and cores to grow instead.
 
 ## Using it
 
@@ -163,9 +281,17 @@ surface or corners. Below PSA 7, centering is almost never what caps the grade.
 ## Layout
 
     detect.py            measurement: segmentation, deskew, edge and frame tracing
-    server.py            local Flask service and JSON API
+    server.py            Flask service and JSON API
+    jobs.py              hosted measuring: job folders, worker pool, memory budget, photo warnings
     static/index.html    the whole UI
+    static/store.js      visitors' Library in the browser (IndexedDB), with backup/restore
+    static/camera.js     in-app camera: main back lens, 2x, card frame, bubble level
+    static/sw.js         service worker: keeps the app's files for instant and offline opens
+    static/manifest.webmanifest, static/icons/   what makes it installable
     run.ps1              first-run setup and start
+    Dockerfile           the bench as a container, for hosting
+    compose.yaml         bench + Caddy (HTTPS) for a server; settings in .env
+    compose.cloudflare.yaml  bench + Cloudflare Tunnel instead of Caddy
     samples/             one scan to work against anywhere
     uploads/             images added through the app (not tracked)
     results/             exports, calibration.jsonl and sheets/ (saved work), tracked

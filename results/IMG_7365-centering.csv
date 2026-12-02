@@ -1,0 +1,2 @@
+card,label,pairing,lr,tb,leftMm,rightMm,topMm,bottomMm,worst,ceiling,confirmed,flags
+1,Card 1,left+right / top+bottom,47.0/53.0,49.7/50.3,2.726,3.074,3.278,3.319,53,10,True,full-art-frame; frame-only-partly-found

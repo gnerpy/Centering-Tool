@@ -19,7 +19,7 @@ import os
 
 import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -97,8 +97,11 @@ def _refine_rect_side(rgb, side: str, pos: float, lo: int, hi: int, ppmm: float,
     band = max(6, int(round(band_mm * ppmm)))
     step = max(4, int(round(step_mm * ppmm)))
     vertical = side in ("left", "right")
-    limit = w if vertical else h
-    lo, hi = max(0, lo), min(limit if not vertical else (h if vertical else w), hi)
+    # `t` walks along the side: down the rows for a left/right side, across the
+    # columns for a top/bottom one. A card filling the whole photo puts its
+    # side right on the image edge, so this clamp is what keeps `t` inside it.
+    along = h if vertical else w
+    lo, hi = max(0, lo), min(along, hi)
     a0, b0 = max(0, int(pos) - band), min(w if vertical else h, int(pos) + band)
     if b0 - a0 < 6:
         return None
@@ -131,6 +134,14 @@ class Sheet:
         im = Image.open(path)
         dpi = im.info.get("dpi")
         self.dpi = int(round(dpi[0])) if dpi and dpi[0] else DEFAULT_DPI
+        # Phones store a photo the way the sensor sits (sideways) plus a tag
+        # saying how to turn it. Ignoring the tag handed later steps a sideways
+        # card, which they stood up by turning it the wrong way -- upside down,
+        # and on a card with little readable text nothing caught it. Only
+        # turned when the tag asks: transposing copies the whole image, which
+        # on a 100 MB scan is a lot of memory for nothing.
+        if im.getexif().get(0x0112, 1) not in (None, 1):
+            im = ImageOps.exif_transpose(im)
         self.image = im.convert("RGB")
         self.h, self.w = self.image.size[1], self.image.size[0]
 
@@ -940,6 +951,12 @@ def guess_frame(rgb: np.ndarray, rect: tuple[int, int, int, int], ppmm: float) -
 
 ORIENT_WORK_WIDTH = 900      # px; text checks run on a downscaled copy
 ORIENT_MIN_MARGIN = 10.0     # score gap between the two readings needed to act
+# A photo comes in the way the person held the card up to the camera, so it
+# starts out upright and only clear evidence should turn it over. Text-rich
+# cards read a gap of ~140 either way; full arts and Japanese cards (square
+# glyphs, no ascenders) read 4-12, which is noise -- a Japanese Mega Rayquaza
+# ex photo was turned upside down on a gap of 12.
+ORIENT_PHOTO_MARGIN = 40.0
 ORIENT_MIN_LINES = 3
 
 
@@ -993,7 +1010,8 @@ def _baseline_score(rgb: np.ndarray, ppmm: float) -> tuple[float, int]:
     return total, used
 
 
-def _upside_down(rgb: np.ndarray, ppmm: float) -> tuple[bool, bool]:
+def _upside_down(rgb: np.ndarray, ppmm: float,
+                 margin: float = ORIENT_MIN_MARGIN) -> tuple[bool, bool]:
     """(card is upside down, whether that's a confident call).
 
     Scores the crop as it is and turned 180 degrees and goes with whichever
@@ -1003,7 +1021,7 @@ def _upside_down(rgb: np.ndarray, ppmm: float) -> tuple[bool, bool]:
     """
     as_is, lines = _baseline_score(rgb, ppmm)
     turned, lines_turned = _baseline_score(np.ascontiguousarray(rgb[::-1, ::-1]), ppmm)
-    confident = (abs(turned - as_is) >= ORIENT_MIN_MARGIN
+    confident = (abs(turned - as_is) >= margin
                  and max(lines, lines_turned) >= ORIENT_MIN_LINES)
     return confident and turned > as_is, confident
 
@@ -1243,8 +1261,11 @@ def _turned_sides(sides: dict, quarter_turns: int) -> set[str]:
 def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = None,
                    bg=None, lenient: bool = False, extra_depths: tuple = (),
                    known_rect=None, refine_known_rect: bool = True, progress=None,
-                   off_sheet: dict | None = None) -> dict:
+                   off_sheet: dict | None = None, upright_prior: bool = False) -> dict:
     """Cut edge, frame, and condition checks for a roughly-upright card crop.
+
+    upright_prior: the crop came from a photo, already the right way up unless
+    the printing says otherwise very clearly (ORIENT_PHOTO_MARGIN).
 
     Shared by the scanner path (a crop taken from a sheet, background always
     near-white, lenient always off) and the photo path (a crop produced by
@@ -1282,7 +1303,8 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
         pre_skew, _ = _skew_from(_trace_band(_card_band(np.asarray(crop), bg), ppmm, lenient))
         if abs(pre_skew) > 0.05:
             probe = crop.rotate(pre_skew, resample=Image.BILINEAR, fillcolor=(255, 255, 255))
-        flip, orientation_confirmed = _upside_down(np.asarray(probe), ppmm)
+        flip, orientation_confirmed = _upside_down(
+            np.asarray(probe), ppmm, ORIENT_PHOTO_MARGIN if upright_prior else ORIENT_MIN_MARGIN)
         if flip:
             crop = crop.transpose(Image.ROTATE_180)
             quarter_turns = (quarter_turns + 2) % 4

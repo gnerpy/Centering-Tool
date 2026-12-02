@@ -10,11 +10,38 @@
 
 A rose-gold compact: a soft blush-and-cream case you're happy to open, and inside it a mirror that tells the truth to 0.02 mm. The shell (Home, Scan, Unfinished, Library, Phone connect) is round, sweet and roomy. The core (the card, the eight guides, the numbers) is crisp and still. Rose gold is the clasp: it appears only when something matters now, so the user learns to trust it. Deep plum carries the same character into the dark, never matte black.
 
+## Brand: Cheppy (added 2026-12-01)
+
+The app is called **Cheppy**. The mark is a penguin in a pink hard hat holding a yellow ruler, on a plum rounded-square tile with a faint measuring grid. The wordmark is set live in Fredoka 700 (`--font-display`), which matches the logo's rounded letters, so no wordmark image is needed. The brand's plum, pink and cream are already the Vanity Compact tokens; the mark adds **no new colour tokens** (the ruler's yellow lives only inside the artwork).
+
+Assets: `static/brand/cheppy-icon.png` (lockup, 56px), `cheppy-icon-small.png` (the 24–28px Home link), `favicon-64.png`, `cheppy-mascot.png` (transparent cut-out). Source: the user's brand sheet (mascot) and their finer-grid icon of 2026-12-01 (icons), all cut to transparent backgrounds.
+
+Where it appears, and nowhere else:
+- **Home:** the lockup (icon + "Cheppy") above "Will this 10?", with the mascot standing on the doors' top edge.
+- **Every other page:** the small icon is the link to Home, at the start of the page head (and at the top of the measuring screen's rail).
+- **Reading a sheet / Re-detect:** the mascot holds the empty stage with a gentle bob (none under reduced motion), "Reading the sheet…" in Fredoka, and the live stage and timer under it.
+- **Empty states** (nothing waiting, no confirmed cards, no cards with that grade): the mascot at 72px beside one short line.
+- Never on the measuring core (card, guides, loupe, verdict): the mirror stays plain.
+
+## Navigation, progress and messages (revised 2026-12-01)
+
+There is **no top bar and no tools strip** (the user: "we don't need a top bar and a bottom bar"). Home is the hub.
+- **Way back:** each page head starts with the Cheppy icon (Home); "Not scanned yet" adds a quiet ← to Scan. The measuring screen's rail head holds the icon, "← Scan" or "← Library" (naming the real origin), the file name, "N cards · 600 dpi" and a tertiary **Re-detect**.
+- **Card tools** (Rotate 90°, Reset guides, Straighten stepper, Flaw overlay, e-Reader card, and the keyboard hint) sit in an **Adjust** group in the readout panel, under Confirm card. Nothing covers the card.
+- **Progress:** while a sheet is read, under the mascot in the stage. Other work in flight (rotate, export, upload) shows as a pill at the bottom centre, styled as a toast with the spinner dot.
+- **Messages** that used to sit in the header's status line ("Wrote 9 rows…", save failures, a restored guide that no longer fits) are toasts, 5 s, paused on hover or focus.
+- **At about 800px** the rail becomes a strip across the top (rail head, then tiles scrolling sideways), with the stage and a 280px panel side by side below it.
+- **Under 640px (phone, built 2026-12-01 to JOURNEY 4b):** the rail and panel hide. Top to bottom: header (‹ Scan/Library · "Card N of M · status" · file name · ⋯ More), a 2-line verdict that taps open to both axes and the other graders, the stage (84px loupe in the corner away from the active guide, hidden until a guide is picked; a chip naming the guide), the card strip (done count, then one 44 × 52 button per card with its status shape), the dock [Fine | Coarse] ◀ ⇄ ▶ (▲ ▼ for a horizontal guide; ⇄ switches to the other guide on that side), a 16px gap, then Confirm card. More is a bottom sheet with This card / View / This scan / Reset guides. Straighten turns the dock into 0.05°/0.5° ↺ Done ↻. Guide grab bands are 24px with a mouse and 40px with a finger. Grids show two tiles per row.
+- **Remembered in the browser** also covers the dock's Fine/Coarse and "Controls on the left".
+- **In-app camera (mock approved 2026-12-01, not built yet; PLAN-public.md 3c).** On a phone, Scan's primary door is **Take photo**, with Choose from gallery and Not scanned yet under it. A permission screen asks for camera and motion in one tap ("Allow camera", gallery beside it); refused explains Settings › Safari › Camera. The live view dims everything outside a 63:88 frame at 60% of the view height; a 1×/2× lens pill (no 0.5×); a bubble-level pill under the frame; the shutter is grey (still pressable) when tilted and turns `--success-9` green, with the frame corners, within 2°. The tips sheet shows once (flat card, no curved toploaders, no glare, 1×/2× never 0.5×, the iPhone lower-resolution note) and again from **?**.
+- **Photo-quality warning (approved mock, not built).** A non-blocking note in the warning tone (never berry, which means a miss): on desktop under the margin line with Retake and "Keep this reading"; on the phone one line inside the verdict with Retake; in the Library a ⚠ mark on the photo plus one line ("0.5× lens · may be off").
+- **Remembered in the browser** (`localStorage` key `cheppy.prefs`): Library filter and sort, Flaw overlay, Show dismissed. Nothing else; sheets, guides and confirmations stay on the server in `results/`.
+
 ## Signature move
 
 **The footnote apparatus.** Secondary detail is set as real footnotes, never as tooltips or a second line of chrome:
 - The other-companies line under the PSA verdict reads like a certificate: each company's figure that is unverified carries a superscript mark (¹), and the footnote under the line says those thresholds are approximate.
-- The Home learning note ("tuned from N confirmed cards") is a sidenote whose **Details** disclosure opens the numbers.
+- The Home learning note ("Tuned from N confirmed cards") is a quiet sidenote under the doors; its numbers are in its title (a **Details** disclosure is still to come).
 - Library sort/filter notes ("sorted by worse axis") sit as one footnote under the ledger header.
 
 How it is set:
@@ -520,6 +547,13 @@ To restyle a component, change its component token; to re-theme, change the glob
   --qr-quiet: var(--cream-1);
   --skeleton: var(--blush-4);
   --scrim: color-mix(in srgb, var(--plum-12) 40%, transparent);
+  /* report card image (Save report card): always light whatever the theme, so the literals are the light ramp's values */
+  --report-paper: var(--cream-2); --report-surface: var(--cream-1); --report-edge: var(--blush-4);
+  --report-band: var(--plum-12); --report-band-fg: var(--cream-1); --report-band-meta: var(--blush-6);
+  --report-ink: var(--plum-12); --report-ink-2: #676166; --report-lr: var(--rose-gold-8); --report-tb: var(--info-9);
+  --report-guide-core: var(--cream-1); --report-guide-edge: var(--berry-ink);
+  --report-10-bg: var(--rose-gold-8); --report-10-fg: var(--rose-gold-ink);
+  --report-9-bg: #f6f0e4; --report-9-fg: #6f6144; --report-miss: #934568;
 }
 :root[data-theme="dark"] {
   --skeleton: var(--plum-5);
@@ -791,7 +825,7 @@ State cells name what is visible and which tokens draw it. Hover applies only un
 |---|---|---|---|---|---|---|---|
 | Primary pill "Confirm card"; on a Changed card the same pill reads "Re-confirm". | `--btn-primary-bg-hover` (desktop). | Ring; Ctrl+Enter from anywhere. | Press scale. | Primary-disabled look + reason: "Opening card 4" (auto-advance guard), "Can't be scored: …", busy reason. | "Saving…", same width, not pressable. | Shows the Confirmed state (the card is confirmed locally) + under it "Not saved yet · Retry" in `--btn-error-fg`; the Saved stamp says the same. | **Settled:** `--btn-settled-bg`, 1px `--btn-settled-edge`, `--btn-settled-fg`, check icon + "Confirmed 14:02"; not pressable (`aria-disabled`, reason = its own text); no hover, no press. Withdraw lives in More / the sheet menu. |
 
-**3. Nav link (desktop top bar) and tab item (phone tab bar)** (`--nav-*`). Bar: `--nav-bg`, hairline `--nav-edge`. Items: Figtree 500, `--nav-fg`. Tab item: icon over label, ⅓ width × `--tabbar-h` + safe area.
+**3. Nav link (desktop top bar) and tab item (phone tab bar)** (`--nav-*`). *Superseded on desktop 2026-12-01: there is no top bar; see "Navigation, progress and messages". The phone tab bar spec stands for the phone build.* Bar: `--nav-bg`, hairline `--nav-edge`. Items: Figtree 500, `--nav-fg`. Tab item: icon over label, ⅓ width × `--tabbar-h` + safe area.
 
 | Default | Hover | Focus | Active | Disabled | Loading | Error | Success |
 |---|---|---|---|---|---|---|---|
@@ -892,7 +926,7 @@ Straighten mode: the `⇄` slot reads "Done" (never disabled); the segments read
 
 Panel display states: **loading** "Finding your PC's address" centred in the QR square, same size; **error** no QR, the reason and the fix (`--text-base`), Done still primary; **empty** "No phone has connected yet. The code stays valid." `--text-secondary`; **connected** check icon + "Phone connected 14:02" in `--qr-panel-ok`.
 
-**14. Banners and notes** (`--banner-*`). Full-width under the header, `--banner-radius`, `--space-3`/`--space-4` padding, icon + text + actions; they push content down (never cover it).
+**14. Banners and notes** (`--banner-*`). Full-width at the top of the content (there is no header since 2026-12-01), `--banner-radius`, `--space-3`/`--space-4` padding, icon + text + actions; they push content down (never cover it).
 - **Connection:** `--banner-conn-bg`/`-fg`, plug icon. "Can't reach your PC since 14:02. Edits are held while this page stays open." **Try again** (secondary pill, `--btn-h-touch` on phone, ≥88pt) + **Help** (quiet). Back online: swaps to `--banner-ok-bg`/`-fg` "Back online · edits saved", leaves after 2 s.
 - **Error (list or page can't load):** `--banner-error-bg`, text and icon both `--banner-error-fg` (Open question 7: `--error-9` is never used here). Retry (secondary).
 - **Sheet complete** (desktop: top of the stage; phone: a bottom-sheet panel over the dock and Confirm): `--banner-done-bg` + `--banner-done-shadow`; Fredoka 500 `--text-xl` heading; a tabular summary "8 confirmed · 1 can't be scored · 3 PSA 10 on centering"; **Next scan** (primary, carrying the next sheet's name and card count) or **Home**; the secondary (Back to Unfinished scans, or Library); Close × (desktop) / **Stay on this sheet** (phone, 44 × 44pt). Lifecycle below.
@@ -955,7 +989,7 @@ The celebration is bound to **settle events**, never to the live grade.
 2. **Never shows:** on Library entry; on opening a sheet that is already complete; after Stay, Close or Esc; after the user opens another card; after leaving and returning in the same visit. Re-confirming a Changed card doesn't re-fire it, because a Changed card still counts as done (its record stands).
 3. **While it shows:** desktop: the banner's Next scan is the one primary; the Confirm slot shows the non-pressable Confirmed state (not a primary). Phone: the panel covers the dock and Confirm.
 4. **If any card becomes Changed while it shows** (an edit on the current card), it is removed at once and **Re-confirm is the one primary**. It doesn't return in this visit.
-5. **Leaving after it closes:** Back and the top bar, as usual. No Leave step asks, since nothing scorable is unconfirmed.
+5. **Leaving after it closes:** Back and the Home icon, as usual. No Leave step asks, since nothing scorable is unconfirmed.
 
 ### Fonts offline (Open question 4) — app work
 

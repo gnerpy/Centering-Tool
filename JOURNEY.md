@@ -87,7 +87,7 @@ Home (hub: two ways in, with counts)
 
 | Device | Model | Behaviour |
 |---|---|---|
-| Desktop | **Top bar**: Home (the mark), Scan, Library, plus a "Open on your phone" entry. Current section is marked. Measuring screen keeps the top bar. | Persistent global nav; contextual back ("Back to Unfinished scans" or "Back to Library", naming the real destination) beside the sheet title. |
+| Desktop | **No top bar (revised 2026-12-01).** Home is the hub. Each page head starts with the Cheppy icon, which goes Home; the measuring screen's rail head holds the icon and the named back link. | Persistent global nav; contextual back ("Back to Unfinished scans" or "Back to Library", naming the real destination) beside the sheet title. |
 | Phone | **Bottom tab bar**: Home, Scan, Library, thumb-sized, with safe-area padding. The tab bar is **hidden on the measuring screen**; there, a top-left back control returns to the origin, and the bottom is given to the card strip and primary action. | One primary action per phone screen. Never hover-only. |
 
 ### Navigation choices and the law behind each
@@ -97,7 +97,7 @@ Home (hub: two ways in, with counts)
 | N1 | Only two sections (Scan, Library) plus Home; no Settings, Help or More tab | Both | **Hick's law** (Hick-Hyman 1952) | Decision time rises with the number of options; with one clear task per door the user never deliberates. Hick governs choice time, not memory, so the limit is about choices, not a magic count. |
 | N2 | Home is a hub whose two options carry live counts | Both | **Hick's law**; **Nielsen #1 visibility of system status** (1994) | Counts answer "what should I do next" without opening either section. |
 | N3 | Phone nav is a bottom tab bar, not a top bar or hamburger | Phone | **Fitts's law** (1954); **Jakob's law** (Nielsen 2000) | A thumb reaches the bottom edge with the shortest, largest target; phone users expect tab bars (iOS convention, which the later iOS app also needs). |
-| N4 | Desktop nav is a persistent top bar, not a side drawer | Desktop | **Jakob's law**; **Hick's law** | Three labelled links beat a collapsed menu; top bars are the desktop web convention. |
+| N4 | *Superseded 2026-12-01:* desktop has no top bar; Home is the hub and every page head links Home via the Cheppy icon (was: a persistent top bar, not a side drawer) | Desktop | **Jakob's law**; **Hick's law** | Three labelled links beat a collapsed menu; top bars are the desktop web convention. |
 | N5 | Tab bar hidden on the measuring screen on phone; back control top-left; bottom reserved for card strip and Confirm | Phone | **Fitts's law**; **Hick's law**; **Nielsen #3 user control and freedom** | The thumb zone is spent on measuring and Confirm (the primary action) instead of navigation that is rarely wanted mid-card; the labelled back is the clear emergency exit. |
 | N6 | Confirm card is the single primary action on the measuring screen, placed in the thumb zone on phone and never beside Next scan or Reset | Both | **Fitts's law**; **Nielsen #5 error prevention** | Large, near target for the most frequent action; separating destructive or sheet-leaving actions prevents the mis-tap the mock review found. |
 | N7 | "Next scan" is a sheet-level action that appears only at the end of the sheet or in a "leave sheet" step that states how many cards are unmeasured | Both | **Nielsen #5 error prevention**; **Nielsen #1** | "Next card" is automatic; "Next scan" is a bigger move. Making them different in place and in label stops a user skipping cards by accident. |
@@ -108,7 +108,7 @@ Home (hub: two ways in, with counts)
 | N12 | Phone connect is a desktop panel opened from Home and the top bar, not a top-level tab | Desktop (arrival state on phone) | **Hick's law**; **Jakob's law** | It is a one-time setup, not a destination; promoting it would spend a navigation slot on a task done once. |
 | N13 | No search; Library filter (grade ceiling) and sort cover finding a card | Both | **Hick's law** (Hick-Hyman 1952); **Miller/Cowan** (working memory) | Each added control adds choice time; a filter plus a sort is a small, recognisable set at this collection size. Search is revisited if the Library outgrows one scroll of filtered results. |
 | N14 | Contextual back ("Back to Unfinished scans" or "Back to Library") on the measuring screen, returning to where it was entered with filter and sort kept | Both (phone: top-left control) | **Nielsen #3 user control and freedom** (1994); **Jakob's law** (2000) | Two entries lead to one screen, so a labelled back that names its origin is the clear exit; users expect back to return them to where they were. |
-| N15 | The desktop measuring screen keeps the top bar | Desktop | **Nielsen #4 consistency and standards** (1994); **Jakob's law**; **Fitts's law** (1954) | The same global nav in the same place on every desktop screen; Home, Scan and Library stay one click away, and a persistent bar at a fixed edge is a fast, stable target. |
+| N15 | *Superseded 2026-12-01:* the measuring screen has no top bar; Home and back live in the rail head (was: the desktop measuring screen keeps the top bar) | Desktop | **Nielsen #4 consistency and standards** (1994); **Jakob's law**; **Fitts's law** (1954) | The same global nav in the same place on every desktop screen; Home, Scan and Library stay one click away, and a persistent bar at a fixed edge is a fast, stable target. |
 
 ### Labels (architecture, not copy)
 
@@ -274,7 +274,7 @@ Six screens, each specified for desktop and phone: Home, Scan, Unfinished scans,
 - Landscape is supported on every screen and the orientation is never locked. Shell screens add grid columns; the measuring screen has its own landscape layout (see 4b).
 
 **Desktop rules.**
-- Top bar on every screen (N4, N15): the mark (Home), Scan, Library, and "Open on your phone". The current section is marked.
+- No top bar (revised 2026-12-01, the user: "we don't need a top bar and a bottom bar"). Each page head starts with the Cheppy icon (Home); the measuring screen's rail head holds it with the named back link. See DESIGN.md "Navigation, progress and messages".
 - Pointer targets are at least 24 px, typically 32–40 px (surface doctrine, desktop).
 - Every control is reachable by keyboard, in visual order, with a visible focus ring. The ring spec is Phase 4 (DW-4.6).
 
@@ -388,7 +388,7 @@ Home · Scan · Library · Open on your phone · Choose from your gallery · Upl
 | | Desktop | Phone |
 |---|---|---|
 | **Purpose** | The hub: show which door to use next, with live counts (N2). | Same. Also confirms the phone is talking to the PC. |
-| **Entry** | App start (`127.0.0.1:8787` opens Home); the mark in the top bar; the end of Flow 1 when nothing is left unfinished. | The QR code (Flow 3 success lands here); the Home tab; the end of Flow 1 when nothing is left unfinished. |
+| **Entry** | App start (`127.0.0.1:8787` opens Home); the Cheppy icon on any page; the end of Flow 1 when nothing is left unfinished. | The QR code (Flow 3 success lands here); the Home tab; the end of Flow 1 when nothing is left unfinished. |
 | **Primary action** | Scan door. | **Scan door** (one primary). |
 | **Exit** | Scan, Library, the Phone connect panel. | Scan, Library, Phone connect (the connection row). |
 
@@ -438,7 +438,7 @@ Home · Scan · Library · Open on your phone · Choose from your gallery · Upl
 | Scan door | Label `Scan`. Purpose `Add scans and measure your cards.` Count `3 waiting · 1 started` · none `Nothing waiting` · samples `Sample scans only` · unknown `Count unavailable` |
 | Library door | Label `Library`. Purpose `Your confirmed cards, with their centering results.` Count `42 cards · 12 PSA 10 on centering` · none `0 cards · 0 PSA 10 on centering` (the count wraps to two lines in the door on a phone) · unknown `Count unavailable` |
 | Secondary link | `Open on your phone` |
-| Footer | `Reading scans from {scans folder path}`. Learning note `Tuned from 18 confirmed cards` + `Details` (opens `Current tuned numbers`); none yet `Not tuned yet. It learns from the cards you confirm.` |
+| Footer | No folder path (the app can be hosted, where the path means nothing). Learning note `Tuned from 18 confirmed cards` + `Details` (opens `Current tuned numbers`); none yet `Not tuned yet. It learns from the cards you confirm.` |
 | Phone connection row | `Connected to your PC` · loading `Connecting…` · down `Can't reach your PC · Help` |
 | First-arrival notice | `Your phone is connected. Scans and saves stay on your PC.` Close: accessible name `Dismiss` |
 | Error (banner) | The shared connection banner. Doors stay usable; counts read `Count unavailable`, never 0. |
@@ -514,7 +514,7 @@ Home · Scan · Library · Open on your phone · Choose from your gallery · Upl
 | **Purpose** | Pick up a sheet that isn't finished and see each sheet's state at a glance (N8). | Same. |
 | **Entry** | Scan's door; after an upload; "Back to Unfinished scans" from the measuring screen; after leaving a sheet; Next scan when nothing else is waiting. | Scan's door; Back ("Unfinished") from the measuring screen; after leaving a sheet. |
 | **Primary action** | **Continue.** Opens the sheet worked on most recently, or else the newest, on its first card still to do. In the empty state, Choose from your gallery takes its place. | **Continue** (one primary), sticky above the tab bar. In the empty state Continue is hidden, since nothing is left to continue, and **Go to Library** is the one primary. |
-| **Exit** | Measuring screen; top bar. | Measuring screen; tab bar. |
+| **Exit** | Measuring screen; the Home icon. | Measuring screen; tab bar. |
 
 **Content blocks, desktop (layout order, top to bottom).** Priority: sheet tile grid, then Continue, then summary, then Upload more and Show dismissed.
 1. **Page head:**
@@ -595,7 +595,7 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
 | **Purpose** | Check one card's eight guides and lock its centering verdict, then move to the next card. The card is the visual dominant. | Same, by thumb, with guides placeable to 0.02 mm. |
 | **Entry** | Continue or a tile in Unfinished scans (opens the first card still to do); Next scan; a Library tile (that card, confirmed, saved guides; Flow 4); a rail item; a deep link `#/sheet/<path>/<n>`. | Same, without a top bar. |
 | **Primary action** | Confirm card. In the sheet-complete state, Next scan in the stage banner; Confirm then shows its Confirmed state in a different column. | **Confirm card** (one primary). In the sheet-complete state, the sheet-complete panel covers the dock and Confirm, and its own primary is Next scan, so only one is ever visible. In the sheet error state there is no card to confirm, so Confirm is hidden and Retry is the one primary. |
-| **Exit** | "Back to Unfinished scans" or "Back to Library", keeping the Library's filter and sort (N14); Next scan; top bar. Each goes through the Leave step when needed (4.0). | Back (top left, naming Unfinished or Library); Next scan. Each goes through the Leave step when needed. |
+| **Exit** | "Back to Unfinished scans" or "Back to Library", keeping the Library's filter and sort (N14); Next scan; the Home icon. Each goes through the Leave step when needed (4.0). | Back (top left, naming Unfinished or Library); Next scan. Each goes through the Leave step when needed. |
 
 #### 4.0 Shared behaviour (both devices)
 
@@ -707,7 +707,7 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
 
 #### 4a. Measuring screen - Desktop
 
-**Layout (about 1100 px and wider):** top bar, then the sheet header, then three columns: card rail · stage · panel. The stage is the widest column, at least half the viewport width. Between about 760 and 1100 px the rail becomes a horizontal strip above the stage and the panel stays on the right.
+**Layout (about 1000 px and wider; revised 2026-12-01):** no top bar and no sheet header: three columns, card rail · stage · panel, with the sheet header's essentials in the rail head. The stage is the widest column, at least half the viewport width. Between about 640 and 1000 px the rail becomes a horizontal strip above the stage and the panel (280 px) stays on the right.
 
 **Content blocks (by importance, not by position; the sheet header sits at the top of the page)**
 1. **Stage (dominant):**
@@ -723,7 +723,7 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
    - The four border widths (L, R, T, B in mm, tabular).
    - Notes.
 3. **Card rail:** every card on the sheet, scrolling, each with thumbnail, "Card N", and status (with grade when confirmed). There is **no Next scan here.**
-4. **Sheet header:**
+4. **Sheet header** (built today as the **rail head**: Home icon, `← Scan` / `← Library`, file name, `N cards · 600 dpi`, Re-detect; the rest below is still to come):
    - "Back to Unfinished scans" or "Back to Library": the label names the real destination.
    - Sheet name.
    - "Card 3 of 9 · 5 of 8 done".
@@ -732,8 +732,8 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
      - Card items: Undo changes and Withdraw confirmation, shown on a confirmed or Changed card.
      - Sheet items: Re-detect; Export this sheet as CSV, JSON or report image; Next scan… (leave early, shown only when the sheet was entered from Scan).
    - The report image's own design is out of scope; only its entry is placed here.
-5. **Tools row under the stage:** Rotate 90°; Straighten stepper (− coarse, − fine, angle, + fine, + coarse); Flaw overlay toggle; e-Reader toggle. Then a divider and **Reset guides**:
-   - It sits at the far end at tertiary weight, at least 48 px from any other control and in a different column from Confirm.
+5. **Adjust group in the panel, under Confirm card** (was a tools row under the stage; moved 2026-12-01 so nothing sits under the card): Rotate 90°; Straighten stepper (− coarse, − fine, angle, + fine, + coarse); Flaw overlay toggle; e-Reader toggle. Then a divider and **Reset guides**:
+   - It sits beside Rotate at tertiary weight, below Confirm card and separated from it by the Adjust label.
    - It has Undo (mock-review Major 3).
 
 **Picking a guide with a pointer.**
@@ -744,6 +744,8 @@ Upload more does not appear on the phone (upload is a PC task); the empty state 
 - A press only aims the loupe. A drag starts after 4 px of movement (frozen behaviour: a wobble must not mark a confirmed card as changed).
 
 #### 4b. Measuring screen - Phone
+
+> **Built 2026-12-01** (portrait, under 640px) as specified below, with these simplifications for now: the strip's done count is a label, not a button, so there is no strip sheet yet; the header has no Saved stamp; the verdict's other-graders line only shows when expanded; the first-use hint (4c, H1–H4) and the connection banner are not built; landscape uses the same portrait stack. The dock's Fine/Coarse and "Controls on the left" are remembered in the browser.
 
 **Portrait layout (layout order, top to bottom).**
 - **Priority:** stage, verdict, Confirm card, dock, card strip, header.
@@ -949,19 +951,19 @@ Columns are the 8 states.
 | **Strip count button / collapsed strip row** (phone; the count starts the strip, and the collapsed row replaces the strip below about 330pt of landscape height) | "N of M done" (and "Card N of M" in the collapsed row) plus the "+N" chip. | N/A: touch has no hover. | Ring. | Opens the strip sheet listing every card with its status. | Busy (no cards known yet; reason shown). | N/A: the card list is already loaded when the row shows. | N/A: it only opens a sheet of data already on screen. | N/A: the opened sheet is the feedback. |
 | **Strip "+N" chip** (phone) | Count of cards out of view, with edge fade. | N/A: touch has no hover. | Ring. | Scrolls the strip to the hidden cards. | N/A: the chip only exists when cards overflow, so it is never shown disabled. | N/A: shown only once the cards are known. | N/A: scrolling a local list can't fail. | N/A: it leaves when everything is in view. |
 | **Back** (header; both) | Arrow plus its real destination ("Unfinished scans" or "Library"). | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Leave step if it applies (4.0); otherwise navigates and flushes the save. | N/A: leaving is always allowed, even while busy (Nielsen #3, emergency exit). | N/A: navigation is instant; the save flush continues in the background. | N/A: an unsaved change is stated in the Leave step, never a blocker. | N/A: arriving at the destination is the outcome, so no state on this control. |
-| **Top-bar links** (desktop only; the phone hides the top bar here) | Current section marked by origin. | Emphasis. | Ring. | Leave step if it applies; "Open on your phone" opens its panel over this screen without leaving. | N/A: navigation is always allowed (Nielsen #3). | N/A: in-app navigation is instant; the destination shows its own loading. | N/A: a link can't fail; a failure belongs to the destination's error state. | N/A: arriving at the destination is the outcome. |
+| **Top-bar links** (*removed on desktop 2026-12-01*; the phone hides the top bar here) | Current section marked by origin. | Emphasis. | Ring. | Leave step if it applies; "Open on your phone" opens its panel over this screen without leaving. | N/A: navigation is always allowed (Nielsen #3). | N/A: in-app navigation is instant; the destination shows its own loading. | N/A: a link can't fail; a failure belongs to the destination's error state. | N/A: arriving at the destination is the outcome. |
 | **Sheet menu ⋯** (desktop) / **More ⋯** (phone) | Shown, with accessible name "More". | Emphasis (desktop); N/A on phone: touch has no hover. | Ring; focus moves into the menu or sheet (trapped on the phone); Esc closes. | Opens. | N/A: always available; items inside may be disabled. | N/A: the menu is local and opens instantly. | N/A: opening a local menu can't fail. | N/A: the open menu is the feedback. |
 | **More sheet: Close / scrim** (phone; desktop menu closes on Esc or outside click, same rules) | Close (44pt) top right; scrim over the screen behind. | N/A: touch has no hover. On desktop the menu has no Close button to hover. | Close takes a ring; the scrim is not a focus stop (Esc does its job). | Closes the sheet; focus returns to More. | N/A: closing is always allowed. | N/A: closing is local and instant. | N/A: closing can't fail. | N/A: the sheet going is the feedback. |
 | **More sheet: How guides move** (phone) | Row in More. | N/A: touch has no hover. | Ring. | Shows the first-use hint again (H3). | N/A: always available, as help must be reachable at any time. | N/A: the hint is local. | N/A: showing local help can't fail. | N/A: the hint showing is the feedback. |
 | **First-use hint: Got it** (phone stage) | Full-width button in the hint card. | N/A: touch has no hover. | Ring; focus moves to the hint card when it appears. | Dismisses; records the hint as seen on this device. | N/A: dismissing is always allowed. | N/A: local. | N/A: if storage is blocked, the dismissal still holds for this visit (H2). | N/A: the hint leaving is the feedback. |
-| **Rotate 90°** (tools row; More) | Shown. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Pressed. | Busy. | "Turning the card": card controls disabled until the re-measure returns (today's behaviour). | Rotate failed: the card stays as it was; note with Retry. | New orientation, re-measured; Undo toast when hand-placed guides were discarded. A confirmed card becomes Changed, and its record stands. |
+| **Rotate 90°** (Adjust group; More) | Shown. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Pressed. | Busy. | "Turning the card": card controls disabled until the re-measure returns (today's behaviour). | Rotate failed: the card stays as it was; note with Retry. | New orientation, re-measured; Undo toast when hand-placed guides were discarded. A confirmed card becomes Changed, and its record stands. |
 | **Straighten** (desktop stepper; phone dock mode) | Angle value (+0.00°), tabular. | Emphasis per button (desktop); N/A on phone: touch has no hover. | Ring. | One step per press (0.05° / 0.5°); hold repeats on phone. Phone **Done** returns the dock to guide mode. | At ±15° in that direction; busy; Can't be scored. Done is never disabled, since leaving the mode is always allowed. | N/A: a local change. | N/A: limits show as disabled. | N/A: guides visibly rotate and the value updates. |
 | **Reset guides** (tools-row end, tertiary; last item in More) | Quiet, set apart from Rotate and Confirm. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Resets at once (no dialog) and shows the Undo toast. | Nothing to reset (already on the detected guides at 0°; reason shown); busy. | N/A: a local change. | N/A: a local change; a save failure shows on the stamp. | Guides back on the detected positions; a confirmed card becomes Changed (record stands); Undo toast for 6 s. |
 | **Toast action** (Undo / Go back / Return / Retry; both) | In the toast, naming what it undoes or where it goes. | Pauses the timer; emphasis (desktop). N/A on phone: touch has no hover, and the timer pauses on focus instead. | Ring; focus pauses the timer. Ctrl+Z also undoes while undo is possible. | Pressed. | N/A: the toast leaves when its action is no longer possible (for example, a new edit). | Undoing a rotate needs the server: "Turning back", card controls disabled. | Undo of a rotate failed: note plus Retry; the guides snapshot is kept while the page is open. | State restored; the toast confirms it for 2 s. |
-| **Flaw overlay toggle** (tools row; More) | On (today's default). | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Toggles. | Busy. | N/A: a local redraw. | N/A: a local redraw can't fail. | N/A: the overlay appearing or going is the feedback. |
-| **e-Reader toggle** (tools row; More) | Off. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Toggles: axes re-pair to T/R and L/B and the verdict updates live. A confirmed card becomes Changed, and its record stands. | Busy; Can't be scored. | N/A: re-pairing is computed locally. | N/A: re-pairing can't fail. | N/A: the changed axis labels are the feedback. |
+| **Flaw overlay toggle** (Adjust group; More) | On by default; the last choice is remembered in the browser. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Toggles. | Busy. | N/A: a local redraw. | N/A: a local redraw can't fail. | N/A: the overlay appearing or going is the feedback. |
+| **e-Reader toggle** (Adjust group; More) | Off. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Toggles: axes re-pair to T/R and L/B and the verdict updates live. A confirmed card becomes Changed, and its record stands. | Busy; Can't be scored. | N/A: re-pairing is computed locally. | N/A: re-pairing can't fail. | N/A: the changed axis labels are the feedback. |
 | **Handedness: controls left / right** (More; phone only; desktop has none, because there is no thumb dock) | Right. | N/A: phone-only control, and touch has no hover. | Ring. | Mirrors the dock row, the side column in landscape, and the loupe's side preference. | N/A: always allowed. | N/A: local, saved per device. | N/A: if browser storage is blocked it still works for this visit. | N/A: the mirrored dock is the feedback. |
-| **Re-detect** (sheet menu; More) | Shown. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Pressed. | Busy. | The whole sheet goes into the analysing state; saved guides are put back afterwards (today). | Detection failed: sheet error state with Retry; the previous state is kept. | Toast saying the sheet was re-detected and guides were kept. |
+| **Re-detect** (rail head; More) | Shown. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Pressed. | Busy. | The whole sheet goes into the analysing state; saved guides are put back afterwards (today). | Detection failed: sheet error state with Retry; the previous state is kept. | Toast saying the sheet was re-detected and guides were kept. |
 | **Export this sheet: CSV / JSON / report image** (sheet menu; More; each the same) | Shown. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Pressed. | Busy; no measured card yet. | "Exporting"; export items disabled until done. | Not written: toast with what happened and Retry. | Toast naming the written file under `results/`, for at least 4 s. |
 | **Next scan…** (sheet menu; More: leave early) | Shown only when the sheet was entered from Scan and scorable cards remain unconfirmed. **Hidden when entered from the Library:** that visit is a card review, and sheet-level moves belong to Scan. | Emphasis (desktop); N/A on phone: touch has no hover. | Ring. | Opens the Leave step on its Next-scan path. | Nothing else waiting (reason shown). | N/A: it only opens the Leave step, which is local. | N/A: opening a local step can't fail; loading the next sheet belongs to the Leave step and the next sheet. | N/A: the Leave step appearing is the feedback. |
 | **Verdict expand** (phone; desktop has none, because all four lines always show) | 2 lines plus an expand cue. | N/A: phone-only control, and touch has no hover. | Ring. | Expands or collapses lines 3–4. | Busy (no numbers yet); Can't be scored (nothing more to show). | N/A: the extra lines are already computed. | N/A: showing local data can't fail. | N/A: the expanded lines are the feedback. |
@@ -1009,7 +1011,7 @@ The verdict, Compare graders, notes and Can't-be-scored wording are in "Words: v
 
 | Element | Copy |
 |---|---|
-| Header, desktop | `Back to Unfinished scans` / `Back to Library` · `scan_0042` · `Card 3 of 9 · 5 of 8 done` · Saved stamp |
+| Rail head, desktop | Home icon · `← Scan` / `← Library` · `scan_0042` · `9 cards · 600 dpi` · `Re-detect` (Card N of M, done count and Saved stamp still to come) |
 | Header, phone | Back `Unfinished` / `Library` · centre `Card 3 of 9` + the card's status in words · second line `scan_0042 · Saved 14:02` · More (accessible name `More`) |
 | Count wording | The count is of cards the Bench found. Desktop rail head `Cards found: 9`; phone strip sheet title `Cards found on this scan`; accessible names `Card 3 of 9 found`, `5 of 8 found cards done`. Visible `5 of 8 done` is unchanged to fit its 64 pt target. |
 | Missing a card? | The Bench can't know about a card it never found, so the line sits where a user comparing the scan to the rail would look: the foot of the desktop rail, the foot of the phone strip sheet, and under the sheet-complete summary. `Found 9 cards on this scan. Missing one? A card touching the scan edge or another card can be skipped. Rescan with space around each card, or try Re-detect scan.` Action `Re-detect scan`. |
@@ -1017,7 +1019,7 @@ The verdict, Compare graders, notes and Can't-be-scored wording are in "Words: v
 | Sheet menu (desktop) | `Undo changes` · `Withdraw confirmation` · `Re-detect scan` · `Export CSV` · `Export JSON` · `Export report image` (under the group head `This scan`) · `Next scan…` |
 | More sheet (phone), group heads | `This card` · `View` · `This scan` · `Help` |
 | More sheet rows | `Rotate 90°` · `Straighten guides` · `e-Reader card` · `Compare graders` · `Undo changes` · `Withdraw confirmation` · `Flaw overlay` · `Controls on the left` · `Re-detect scan` · `Export CSV` · `Export JSON` · `Export report image` (all under `This scan`) · `Next scan…` · `How guides move` · `Reset guides` |
-| Tools row | `Rotate 90°` · `Straighten` with `−0.50°` / `+0.00°` · `Flaw overlay` · `e-Reader card` · `Reset guides` |
+| Adjust group (panel) | `Rotate 90°` · `Reset guides` · `Straighten` with `+0.00°` · `Flaw overlay` · `e-Reader card` · hint `Tab to a guide · ← → nudge · Shift ×10` |
 | Nudge and dock, accessible names | `Move left 0.2 mm`, `Move left 0.02 mm`, `Move right 0.02 mm`, `Move right 0.2 mm` (up and down for horizontal guides) · phone steps `Fine 0.02 mm` / `Coarse 0.2 mm` · switch `Switch to cut edge` / `Switch to print frame` · straighten mode segments `0.05°` / `0.5°`, switch slot `Done` |
 | Guide names (the eight) | `Left cut edge`, `Left print frame`, `Top cut edge`, `Top print frame`, `Right print frame`, `Right cut edge`, `Bottom print frame`, `Bottom cut edge`; each adds its border, `2.14 mm` |
 | Chip, readout, loupe caption | `Left · print frame · 2.14 mm` · with two close lines add `⇄ switches line` · none active `Pick a side` |
@@ -1054,7 +1056,7 @@ The verdict, Compare graders, notes and Can't-be-scored wording are in "Words: v
 | **Purpose** | Every confirmed card: filter to the 10s, sort best first, and export the submission list (Flow 2). | The same list for review away from the desk. Export is offered too and writes the file on the PC. |
 | **Entry** | Top bar Library; Home's Library door; Back to Library from the measuring screen (filter and sort kept, N14). | Library tab; Home's Library door; Back from a card. |
 | **Primary action** | **Export CSV.** In the empty-Library state Export is disabled with its reason (nothing to export) and **Go to Scan** is the primary. | **PSA 10 filter** (one primary): the "show me the 10s" tap (N9). In the empty-Library state the filters are hidden and **Go to Scan** is the one primary. In the filtered-empty state the chip row is **hidden**, the empty message names the active ceiling, and **Show all** is the one primary. Show all brings the chip row back with All selected and the PSA 10 chip primary again. This follows the rule that an old primary is hidden, not demoted. |
-| **Exit** | Measuring screen (Flow 4); top bar. | Measuring screen; tab bar. |
+| **Exit** | Measuring screen (Flow 4); the Home icon. | Measuring screen; tab bar. |
 
 **Content blocks, desktop (layout order, top to bottom).** Priority: card grid, then filter, then Export CSV, then sort.
 1. **Page head:**
@@ -1323,7 +1325,7 @@ The builder walked Nielsen's 10 heuristics (1994) over these specs before review
 | 1 | Visibility of system status | Saved stamp, Live / Confirmed status, progress counts, analysing states and connection banner are all specified. **Fixed during drafting:** the phone strip lost statuses in the mock. |
 | 2 | Match with the real world | Sheet vs card is kept distinct in placement and label structure ("Next scan" carries a sheet name). Final words: Phase 5. |
 | 3 | User control and freedom | Undo for Reset, Rotate, withdrawing a confirmation and Dismiss. Undo changes takes a confirmed card back to its confirmed state. Back always works; the Leave and Changed-card steps offer Stay; a return toast follows a system back. |
-| 4 | Consistency and standards | Same verdict order and status vocabulary on both devices; tab bar on phone, top bar on desktop (Jakob). |
+| 4 | Consistency and standards | Same verdict order and status vocabulary on both devices; tab bar on phone; on desktop the Cheppy icon at the start of every page head (revised 2026-12-01). |
 | 5 | Error prevention | **Fixed during drafting:** the double-tap-Confirm-into-next-card risk (guard, 4.0). **Fixed in review 2:** a confirmed card can no longer drop out of the Library silently (confirmed record stands, 4.0). Next scan is far from Confirm; Reset is set apart; sticky line selection. |
 | 6 | Recognition over recall | Thumbnails on sheets; the active-guide chip names the line; the hint shows the right arrows; filter chips carry counts. |
 | 7 | Flexibility and efficiency | Keyboard nudges plus Ctrl+Enter / Ctrl+Z; auto-advance; Continue; PSA 10 filter one tap away. |

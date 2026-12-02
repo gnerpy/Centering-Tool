@@ -1,0 +1,43 @@
+# Run the bench on a server with HTTPS: copy .env.example to .env, fill it in,
+# point your domain's DNS at the server, then `docker compose up -d --build`.
+services:
+  bench:
+    build: .
+    restart: unless-stopped
+    env_file: .env              # BENCH_OWNER_KEY, plus any visitor limits you set
+    environment:
+      BENCH_BEHIND_PROXY: "1"   # trust Caddy's forwarded address and https
+    volumes:
+      - bench-data:/data
+    # Caps on what the bench may take from this machine. It reads them itself:
+    # the worker pool follows the CPUs and the memory budget is 75% of the limit,
+    # so jobs queue instead of the container being killed. Change them in .env.
+    cpus: ${BENCH_CPUS:-4}
+    mem_limit: ${BENCH_MEMORY:-4g}
+    memswap_limit: ${BENCH_MEMORY:-4g}   # same as mem_limit: no swap on top
+    pids_limit: 512
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Caddy gets and renews the HTTPS certificate for BENCH_DOMAIN on its own.
+  # The owner cookie travels with every request, so the bench must not be
+  # served over plain HTTP.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${BENCH_DOMAIN:?set BENCH_DOMAIN in .env} --to bench:8787
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - bench
+    cpus: 0.5
+    mem_limit: 256m
+    logging: *logs
+
+volumes:
+  bench-data:
+  caddy-data:
