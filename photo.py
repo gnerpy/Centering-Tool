@@ -1028,6 +1028,131 @@ def warp_card(bgr: np.ndarray, quad: np.ndarray, ppmm: float = OUTPUT_PPMM,
     return warped, ppmm, known_rect, matrix
 
 
+BEND_PROFILES = 24           # places along each side the real edge is read
+BEND_REACH_MM = 1.2          # how far either side of the guide the real edge is looked for
+BEND_ALONG_MM = 1.5          # each reading averages this far along the edge either way (cloth texture)
+BEND_WARN_MM = 0.25          # an edge straying this far from its straight guide gets a warning
+BEND_STRAY_MM = 0.12         # a reading this far off the smooth curve is a stray (glint, speck)
+BEND_MIN_SHARE = 0.75        # share of readings that must sit on the curve to judge a side at all
+CCW_TURN = {"top": "left", "left": "bottom", "bottom": "right", "right": "top"}
+
+
+def _edge_readings(bgr: np.ndarray, rect, ppmm: float) -> dict:
+    """The real cut edge, read at BEND_PROFILES places along each side's middle
+    stretch: {crop side: (positions 0..1 along the side, mm outside the guide)},
+    or None for a side whose background and border are too alike to read
+    (silver on grey).
+
+    A reading is the point where the colour, coming in from the background,
+    gets halfway to the card's. A soft shadow along a side can drag single
+    readings out, and the sleeve or a lit rim can split one edge into two
+    close steps; edge_bend only trusts readings that line up on a smooth curve.
+    Positions a reading couldn't be made at are NaN.
+    """
+    lab = cv2.GaussianBlur(cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32), (0, 0), 0.8)
+    x0, y0, x1, y1 = rect
+    reach = max(4, int(round(BEND_REACH_MM * ppmm)))
+    deep = reach + max(3, int(round(0.6 * ppmm)))
+    across = max(2, int(round(BEND_ALONG_MM * ppmm)))
+    ends = {"left": ((x0, y0), (x0, y1), (-1.0, 0.0)), "right": ((x1, y0), (x1, y1), (1.0, 0.0)),
+            "top": ((x0, y0), (x1, y0), (0.0, -1.0)), "bottom": ((x0, y1), (x1, y1), (0.0, 1.0))}
+    t = np.linspace(0.12, 0.88, BEND_PROFILES)
+    offs = np.arange(-deep, deep + 1)
+    out = {}
+    for side, (p0, p1, normal) in ends.items():
+        p0, p1, normal = np.array(p0, float), np.array(p1, float), np.array(normal)
+        d = p1 - p0
+        prof = _sample_profiles(lab, p0[None] + t[:, None] * d[None], normal, d / np.linalg.norm(d),
+                                deep, deep, across=across)
+        # background beyond the search window outside, card beyond it inside
+        bg = np.median(prof[:, offs > reach].reshape(-1, 3), axis=0)
+        card = np.median(prof[:, offs < -reach].reshape(-1, 3), axis=0)
+        if float(np.linalg.norm(card - bg)) < POLISH_MIN_CONTRAST:
+            out[side] = None
+            continue
+        # the point where the colour, coming in from the background, is
+        # halfway to the card's -- once the stretch it reaches stays on the
+        # card side for a quarter of a millimetre, so one dark row of a
+        # ribbed mat can't stop it early
+        s_ = (prof - bg) @ (card - bg) / float(np.dot(card - bg, card - bg))
+        run = max(3, int(round(0.25 * ppmm)))
+        dev = []
+        for row in s_:
+            hit = np.nan
+            for k in range(len(offs) - 1, run, -1):  # outside -> inside
+                if row[k] < 0.5 <= row[k - 1] and np.all(row[k - run:k] >= 0.5):
+                    frac = (0.5 - row[k]) / max(1e-6, row[k - 1] - row[k])
+                    hit = (offs[k] - frac) / ppmm
+                    break
+            dev.append(hit if abs(hit) <= BEND_REACH_MM else np.nan)
+        out[side] = (t, np.array(dev))
+    return out
+
+
+def edge_bend(bgr: np.ndarray, rect, ppmm: float) -> dict:
+    """How far the card's real cut edge strays from the straight cut guide, per side.
+
+    The warp maps the four corners onto a perfect 63 x 88 mm rectangle, and
+    the guides are straight lines on it -- both assume the card lay flat. A
+    card bowed in its sleeve, or curled, doesn't: lifted toward the camera,
+    part of an edge lands outside where a straight line through the corners
+    puts it, and no straightening can fix that (it keeps straight lines
+    straight). So each side's real edge is read along its length
+    (_edge_readings) and compared with the guide.
+
+    A bowed or tilted edge is a smooth curve; a glint, a speck or a sleeve
+    crease is one reading off on its own. So a parabola is fitted and
+    readings far off it dropped, and a side is only judged when most of its
+    readings sit on that curve. Returns {crop side: mm} -- the furthest the
+    curve wanders from its own middle along the side -- with None for a side that couldn't be read
+    or whose readings don't settle on a curve. Sides are
+    named in the warped crop's own orientation, before any quarter turn.
+    """
+    out = {}
+    for side, got in _edge_readings(bgr, rect, ppmm).items():
+        if got is None:
+            out[side] = None
+            continue
+        tt, dev = got
+        ok = ~np.isnan(dev)
+        tt, dev = tt[ok], dev[ok]
+        keep = np.ones(len(dev), bool)
+        for _ in range(3):
+            if keep.sum() < BEND_MIN_SHARE * BEND_PROFILES:
+                break
+            coef = np.polyfit(tt[keep], dev[keep], 2)
+            keep = np.abs(dev - np.polyval(coef, tt)) <= BEND_STRAY_MM
+        # A real bend or tilt is smooth, so nearly every reading sits on the
+        # curve. Readings that jump between two lines (an edge and its
+        # shadow's rim, say) leave many off it: that side can't be judged,
+        # and gets no warning rather than a false one.
+        if keep.sum() < BEND_MIN_SHARE * BEND_PROFILES:
+            out[side] = None
+            continue
+        coef = np.polyfit(tt[keep], dev[keep], 2)
+        curve = np.polyval(coef, np.linspace(tt[keep].min(), tt[keep].max(), 50))
+        # How much the edge wanders along its length, not where it sits on
+        # average: a steady offset is a shadow's even width (the corner fit
+        # already placed the guide past it), and only a change along the
+        # side -- a bow or a tilt -- is something a straight guide can't follow.
+        out[side] = round(float(np.abs(curve - np.median(curve)).max()), 3)
+    return out
+
+
+def bent_sides(card: dict) -> dict:
+    """{upright side: mm} for the sides whose real edge strays past BEND_WARN_MM
+    from its guide, mapped through the card's quarter turns."""
+    bend = ((card.get("localization") or {}).get("edgeBendMm")) or {}
+    out = {}
+    for side, mm in bend.items():
+        if mm is None or mm < BEND_WARN_MM:
+            continue
+        for _ in range((card.get("quarterTurns") or 0) % 4):
+            side = CCW_TURN[side]
+        out[side] = mm
+    return out
+
+
 _CACHE: dict[str, dict] = {}  # path -> {"crop": pre-rotation PIL image, "bg": colour, "ppmm": float}
 
 
@@ -1160,6 +1285,7 @@ def _analyse_located(path: str, bgr: np.ndarray, located: dict, progress=None) -
         result["measurement"] = detect.measure(result["cut"], result["frame"], ppmm)
     localization = {k: located[k] for k in ("source", "score", "areaFrac", "keystone", "aspectErr")}
     localization["edgeFit"] = located["edgeFit"]
+    localization["edgeBendMm"] = edge_bend(warped, known_rect, ppmm)
     result.update({
         "index": 0, "box": [0, 0, base_w, base_h], "cropBox": [0, 0, base_w, base_h],
         "dpi": None, "photo": True, "localization": localization,

@@ -1277,7 +1277,22 @@ function warningShort(warnings,index){
   const w=(warnings||[]).filter(x=>x.card==null||x.card===index);
   if(w.some(x=>x.code==='ultra-wide-lens')) return '0.5× lens · may be off';
   if(w.some(x=>x.code==='steep-angle')) return 'Steep angle · may be off';
+  if(w.some(x=>x.code==='card-not-flat')) return 'Card not flat · may be off';
   return '';
+}
+// Sides of a photo whose real cut edge bows away from its straight guide
+// (photo.py edge_bend / bent_sides), named as the card now stands: the
+// readings are kept in the photo's own orientation, so they follow its
+// quarter turns. Matches BEND_WARN_MM in photo.py.
+function bentSides(c){
+  const bend=c.localization&&c.localization.edgeBendMm; if(!bend) return {};
+  const ccw={top:'left',left:'bottom',bottom:'right',right:'top'}, out={};
+  for(let [side,mm] of Object.entries(bend)){
+    if(mm==null||mm<0.25) continue;
+    for(let i=0;i<((c.quarterTurns||0)%4+4)%4;i++) side=ccw[side];
+    out[side]=mm;
+  }
+  return out;
 }
 
 const localStore={
@@ -1853,7 +1868,9 @@ function updateCallout(c){
   if(!c.photo&&!warn.length){ box.hidden=true; return; }
   const noMargin=c.flags&&c.flags.includes('photo-had-no-background-margin');
   const steep=c.localization && c.localization.keystone>0.05 && !warn.some(w=>w.code==='steep-angle');
-  const shaky=!c.frame || c.refinedFromOversizedTrace || noMargin || steep;
+  const bent=warn.some(w=>w.code==='card-not-flat') ? {} : bentSides(c);
+  const bentNames=Object.keys(bent);
+  const shaky=!c.frame || c.refinedFromOversizedTrace || noMargin || steep || bentNames.length;
   if(!shaky&&!warn.length){ box.hidden=true; return; }
   box.hidden=false;
   box.classList.toggle('bad', !c.frame);
@@ -1862,6 +1879,7 @@ function updateCallout(c){
   if(c.refinedFromOversizedTrace) bits.push('edge first traced to a sleeve');
   if(noMargin) bits.push('photo was pre-cropped');
   if(steep) bits.push(`steep angle (keystone ${(c.localization.keystone*100).toFixed(0)}%)`);
+  if(bentNames.length) bits.push(`${bentNames.join(' and ')} edge not straight, up to ${Math.max(...Object.values(bent)).toFixed(1)} mm (card may not be lying flat; retake it flat)`);
   box.innerHTML=(warn.length?`<span class="warnLine">⚠ ${warn.map(w=>esc(w.message)).join(' ')}</span> `:'')
     +(shaky?`<b>Check the guides by eye.</b> ${bits.join(' · ')}. A flatbed scan is more reliable.`:'')
     +(warn.length&&cameraOffered()?'<button type="button" class="quiet retake">Retake</button>':'');

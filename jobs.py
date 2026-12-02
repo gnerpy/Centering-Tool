@@ -166,7 +166,9 @@ def photo_warnings(original: str, data: dict, is_scan: bool) -> list[dict]:
     """What about how the photo was taken might throw the ratio off.
 
     photo.py undoes camera angle exactly (a homography), but not lens
-    curvature, so an ultra-wide lens is the one to warn about hardest."""
+    curvature, so an ultra-wide lens is the one to warn about hardest. Nor
+    can it flatten a card that bowed (card-not-flat): straight guides can't
+    follow a curved edge."""
     if is_scan:
         return []
     found = []
@@ -182,6 +184,7 @@ def photo_warnings(original: str, data: dict, is_scan: bool) -> list[dict]:
         found.append({"code": "ultra-wide-lens",
                       "message": "Taken with the 0.5× lens; edges may bend. Retake at 1× or 2×.",
                       "focal35mm": f35, "lens": lens or None})
+    import photo
     for card in data.get("cards", []):
         keystone = (card.get("localization") or {}).get("keystone")
         if isinstance(keystone, (int, float)) and keystone > STEEP_ANGLE_KEYSTONE:
@@ -189,7 +192,20 @@ def photo_warnings(original: str, data: dict, is_scan: bool) -> list[dict]:
                           "message": "Shot at a steep angle; the far edge is blurrier. "
                                      "Retake more square-on.",
                           "keystone": keystone})
+        bent = photo.bent_sides(card)
+        if bent:
+            found.append({"code": "card-not-flat", "card": card.get("index"),
+                          "message": not_flat_message(bent), "sides": bent})
     return found
+
+
+def not_flat_message(bent: dict) -> str:
+    """The warning for sides whose real edge bows away from its straight guide."""
+    names = sorted(bent, key=lambda s: -bent[s])
+    which = names[0] if len(names) == 1 else " and ".join(names)
+    edge = "edge isn't" if len(names) == 1 else "edges aren't"
+    return (f"The {which} {edge} straight (up to {max(bent.values()):.1f} mm), so the card "
+            f"may not be lying flat; a sleeve can bow it. Retake it flat for a firm number.")
 
 
 def analyse_job(job_dir: str, original: str) -> dict:
