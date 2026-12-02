@@ -1,0 +1,85 @@
+{
+ "sheet": "Galarian_Moltres_Front.png",
+ "source": "uploads",
+ "updated": "2026-12-01T15:45:18",
+ "dismissed": false,
+ "cardCount": 1,
+ "completeCount": 1,
+ "cards": [
+  {
+   "index": 0,
+   "complete": true,
+   "confirmed": true,
+   "confirmedAt": "2026-12-01T15:45:18",
+   "changed": false,
+   "snapshot": {
+    "g": {
+     "ol": 96,
+     "or": 1104.32,
+     "ot": 96,
+     "ob": 1504,
+     "il": 138.642,
+     "ir": 1066.258,
+     "it": 132.28199999999998,
+     "ib": 1459.508,
+     "placed": {
+      "l": true,
+      "r": true,
+      "t": true,
+      "b": true
+     }
+    },
+    "guideAngleDeg": 0,
+    "eReader": false,
+    "quarterTurns": 0,
+    "cropSize": [
+     1200,
+     1600
+    ]
+   },
+   "touched": true,
+   "quarterTurns": 0,
+   "skewDeg": 0,
+   "cropSize": [
+    1200,
+    1600
+   ],
+   "pxPerMm": 16,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 96,
+    "or": 1104.32,
+    "ot": 96,
+    "ob": 1504,
+    "il": 138.642,
+    "ir": 1066.258,
+    "it": 132.28199999999998,
+    "ib": 1459.508,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": true
+    }
+   },
+   "kind": "bordered",
+   "readout": {
+    "card": 1,
+    "label": "Card 1",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "52.8/47.2",
+    "tb": "44.9/55.1",
+    "leftMm": 2.665,
+    "rightMm": 2.379,
+    "topMm": 2.268,
+    "bottomMm": 2.781,
+    "worst": 55.1,
+    "ceiling": 9,
+    "confirmed": true,
+    "flags": ""
+   }
+  }
+ ]
+}

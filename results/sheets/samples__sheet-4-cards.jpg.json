@@ -1,0 +1,214 @@
+{
+ "sheet": "sheet-4-cards.jpg",
+ "source": "samples",
+ "updated": "2026-12-01T20:11:59",
+ "dismissed": false,
+ "cardCount": 4,
+ "completeCount": 4,
+ "cards": [
+  {
+   "index": 0,
+   "complete": true,
+   "confirmed": false,
+   "confirmedAt": null,
+   "changed": false,
+   "snapshot": null,
+   "touched": false,
+   "quarterTurns": 1,
+   "skewDeg": 1.055,
+   "cropSize": [
+    3490,
+    4508
+   ],
+   "pxPerMm": 47.2441,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 367.14,
+    "or": 3357.14,
+    "ot": 354.45,
+    "ob": 4511.93,
+    "il": 479.73976400000004,
+    "ir": 3222.460236,
+    "it": 463.689764,
+    "ib": 4393.090236,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": false
+    }
+   },
+   "kind": "full-art",
+   "readout": {
+    "card": 1,
+    "label": "Card 1",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "45.5/54.5",
+    "tb": "",
+    "leftMm": 2.383,
+    "rightMm": 2.851,
+    "topMm": 2.312,
+    "bottomMm": 2.515,
+    "worst": 54.5,
+    "ceiling": "",
+    "confirmed": false,
+    "flags": "bottom-edge-reconstructed; full-art-frame; frame-only-partly-found"
+   }
+  },
+  {
+   "index": 1,
+   "complete": true,
+   "confirmed": false,
+   "confirmedAt": null,
+   "changed": false,
+   "snapshot": null,
+   "touched": false,
+   "quarterTurns": 1,
+   "skewDeg": -0.311,
+   "cropSize": [
+    3132,
+    4459
+   ],
+   "pxPerMm": 47.2441,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 84.38,
+    "or": 3058.31,
+    "ot": 324.06,
+    "ob": 4481.54,
+    "il": 212.1426777,
+    "ir": 2952.2873222999997,
+    "it": 436.5626777,
+    "ib": 4346.5373223,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": true
+    }
+   },
+   "kind": "bordered",
+   "readout": {
+    "card": 2,
+    "label": "Card 2",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "54.6/45.4",
+    "tb": "45.5/54.5",
+    "leftMm": 2.704,
+    "rightMm": 2.244,
+    "topMm": 2.381,
+    "bottomMm": 2.858,
+    "worst": 54.6,
+    "ceiling": 10,
+    "confirmed": false,
+    "flags": "bottom-edge-reconstructed"
+   }
+  },
+  {
+   "index": 2,
+   "complete": true,
+   "confirmed": false,
+   "confirmedAt": null,
+   "changed": false,
+   "snapshot": null,
+   "touched": false,
+   "quarterTurns": 1,
+   "skewDeg": 0.234,
+   "cropSize": [
+    3081,
+    4483
+   ],
+   "pxPerMm": 47.2441,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 43,
+    "or": 3028.41,
+    "ot": 328.99,
+    "ob": 4486.47,
+    "il": 170.1426777,
+    "ir": 2912.6073223,
+    "it": 429.04267769999996,
+    "ib": 4339.8073223,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": true
+    }
+   },
+   "kind": "bordered",
+   "readout": {
+    "card": 3,
+    "label": "Card 3",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "52.3/47.7",
+    "tb": "40.6/59.4",
+    "leftMm": 2.691,
+    "rightMm": 2.451,
+    "topMm": 2.118,
+    "bottomMm": 3.104,
+    "worst": 59.4,
+    "ceiling": 9,
+    "confirmed": false,
+    "flags": "bottom-edge-reconstructed; corner-wear"
+   }
+  },
+  {
+   "index": 3,
+   "complete": true,
+   "confirmed": false,
+   "confirmedAt": null,
+   "changed": false,
+   "snapshot": null,
+   "touched": false,
+   "quarterTurns": 1,
+   "skewDeg": 0.469,
+   "cropSize": [
+    2525,
+    4475
+   ],
+   "pxPerMm": 47.2441,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 189.69,
+    "or": 3166.07,
+    "ot": 315.68,
+    "ob": 4473.16,
+    "il": 313.499764,
+    "ir": 3061.4602360000004,
+    "it": 420.289764,
+    "ib": 4333.630236000001,
+    "placed": {
+     "l": false,
+     "r": false,
+     "t": true,
+     "b": false
+    }
+   },
+   "kind": "full-art",
+   "readout": {
+    "card": 4,
+    "label": "Card 4",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "",
+    "tb": "",
+    "leftMm": 2.621,
+    "rightMm": 2.214,
+    "topMm": 2.214,
+    "bottomMm": 2.953,
+    "worst": "",
+    "ceiling": "",
+    "confirmed": false,
+    "flags": "right-edge-reconstructed; bottom-edge-reconstructed; full-art-frame; frame-only-partly-found"
+   }
+  }
+ ]
+}

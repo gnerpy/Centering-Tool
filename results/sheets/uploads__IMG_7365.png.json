@@ -1,0 +1,101 @@
+{
+ "sheet": "IMG_7365.png",
+ "source": "uploads",
+ "updated": "2026-12-02T03:42:50",
+ "dismissed": false,
+ "cardCount": 1,
+ "completeCount": 1,
+ "cards": [
+  {
+   "index": 0,
+   "complete": true,
+   "confirmed": true,
+   "confirmedAt": "2026-12-01T15:40:10",
+   "changed": true,
+   "snapshot": {
+    "cropSize": [
+     1200,
+     1600
+    ],
+    "eReader": false,
+    "g": {
+     "ib": 1451.2133333333343,
+     "il": 139.93,
+     "ir": 1055.45,
+     "it": 149.4,
+     "ob": 1504.32,
+     "ol": 96.32,
+     "or": 1104.6399999999999,
+     "ot": 96.95999999999998,
+     "placed": {
+      "b": true,
+      "l": true,
+      "r": true,
+      "t": true
+     }
+    },
+    "guideAngleDeg": 0,
+    "quarterTurns": 0
+   },
+   "touched": true,
+   "quarterTurns": 0,
+   "skewDeg": 0,
+   "cropSize": [
+    1200,
+    1600
+   ],
+   "pxPerMm": 16,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ib": 1451.2133333333343,
+    "il": 139.93,
+    "ir": 1055.45,
+    "it": 149.4,
+    "ob": 1504.32,
+    "ol": 96.32,
+    "or": 1104.6399999999999,
+    "ot": 96.95999999999998,
+    "placed": {
+     "b": true,
+     "l": true,
+     "r": true,
+     "t": true
+    }
+   },
+   "kind": "full-art",
+   "readout": {
+    "bottomMm": 3.319,
+    "card": 1,
+    "ceiling": 10,
+    "confirmed": true,
+    "eReader": false,
+    "flags": "full-art-frame; frame-only-partly-found",
+    "label": "Card 1",
+    "leftMm": 2.726,
+    "lr": "47.0/53.0",
+    "pairing": "left+right / top+bottom",
+    "rightMm": 3.074,
+    "tb": "49.7/50.3",
+    "topMm": 3.278,
+    "worst": 53
+   },
+   "live": {
+    "card": 1,
+    "label": "Card 1",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "47.0/53.0",
+    "tb": "49.7/50.3",
+    "leftMm": 2.726,
+    "rightMm": 3.074,
+    "topMm": 3.278,
+    "bottomMm": 3.319,
+    "worst": 53,
+    "ceiling": 10,
+    "confirmed": true,
+    "flags": "full-art-frame; frame-only-partly-found"
+   }
+  }
+ ]
+}

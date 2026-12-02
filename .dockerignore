@@ -1,0 +1,13 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+.thumbs/
+uploads/
+results/
+mocks/
+benchmarks/
+.design-foundations/
+*.md
+.env
+jobs/

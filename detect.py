@@ -19,7 +19,7 @@ import os
 
 import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -97,8 +97,11 @@ def _refine_rect_side(rgb, side: str, pos: float, lo: int, hi: int, ppmm: float,
     band = max(6, int(round(band_mm * ppmm)))
     step = max(4, int(round(step_mm * ppmm)))
     vertical = side in ("left", "right")
-    limit = w if vertical else h
-    lo, hi = max(0, lo), min(limit if not vertical else (h if vertical else w), hi)
+    # `t` walks along the side: down the rows for a left/right side, across the
+    # columns for a top/bottom one. A card filling the whole photo puts its
+    # side right on the image edge, so this clamp is what keeps `t` inside it.
+    along = h if vertical else w
+    lo, hi = max(0, lo), min(along, hi)
     a0, b0 = max(0, int(pos) - band), min(w if vertical else h, int(pos) + band)
     if b0 - a0 < 6:
         return None
@@ -131,6 +134,14 @@ class Sheet:
         im = Image.open(path)
         dpi = im.info.get("dpi")
         self.dpi = int(round(dpi[0])) if dpi and dpi[0] else DEFAULT_DPI
+        # Phones store a photo the way the sensor sits (sideways) plus a tag
+        # saying how to turn it. Ignoring the tag handed later steps a sideways
+        # card, which they stood up by turning it the wrong way -- upside down,
+        # and on a card with little readable text nothing caught it. Only
+        # turned when the tag asks: transposing copies the whole image, which
+        # on a 100 MB scan is a lot of memory for nothing.
+        if im.getexif().get(0x0112, 1) not in (None, 1):
+            im = ImageOps.exif_transpose(im)
         self.image = im.convert("RGB")
         self.h, self.w = self.image.size[1], self.image.size[0]
 
@@ -279,6 +290,11 @@ def segment(sheet: Sheet) -> list[dict]:
                 continue
             boxes.append((x0 + cols[0], y0 + rows[0], x0 + cols[-1], y0 + rows[-1]))
 
+    # The box is only as precise as the downscaled mask it came from, so "at
+    # the scan's edge" has to allow one of its pixels -- about 4 full-res px
+    # on a 600 dpi letter scan. A box running off the bottom of one reaches
+    # y=6596 of 6600 at most, which a fixed 2 px tolerance never matched.
+    edge = int(math.ceil(1 / scale)) + 1
     out = []
     for bx0, by0, bx1, by1 in boxes:
         x0, y0 = int(bx0 / scale), int(by0 / scale)
@@ -290,8 +306,8 @@ def segment(sheet: Sheet) -> list[dict]:
             "index": len(out),
             "box": [x0, y0, x1, y1],
             "touchesSheet": {
-                "left": x0 <= 1, "top": y0 <= 1,
-                "right": x1 >= sheet.w - 2, "bottom": y1 >= sheet.h - 2,
+                "left": x0 <= edge, "top": y0 <= edge,
+                "right": x1 >= sheet.w - 1 - edge, "bottom": y1 >= sheet.h - 1 - edge,
             },
         })
 
@@ -500,6 +516,16 @@ def _card_body(rgb: np.ndarray) -> np.ndarray:
     return ~((chroma < SLEEVE_MAX_CHROMA) & (luma(rgb) > SLEEVE_MIN_LUMA))
 
 
+def _undersize(band: dict, shape, ppmm: float, slack_mm: float = 0.4) -> bool:
+    """Whether a traced rectangle is smaller than any card -- it cut into the card."""
+    nominal = {"x": CARD_SHORT_MM * ppmm, "y": CARD_LONG_MM * ppmm}
+    for a, b, axis in (("left", "right", "x"), ("top", "bottom", "y")):
+        pa, pb = _evaluate(band, a, shape), _evaluate(band, b, shape)
+        if pa is not None and pb is not None and (pb - pa) < nominal[axis] - slack_mm * ppmm:
+            return True
+    return False
+
+
 def _oversize(band: dict, shape, ppmm: float, slack_mm: float = 0.8) -> bool:
     """Whether a traced rectangle is bigger than any card -- the sleeve sign."""
     nominal = {"x": CARD_SHORT_MM * ppmm, "y": CARD_LONG_MM * ppmm}
@@ -594,19 +620,34 @@ def trace_card(rgb: np.ndarray, ppmm: float, bg=None, lenient: bool = False,
     shape = rgb.shape[:2]
     straight = max(3.0, 0.22 * ppmm)
     inside_sleeve = False
+    body = None
     if known_rect is None:
         base = _trace_band(_card_band(rgb, bg), ppmm, lenient)
-        # Too big to be a card means the trace is on a sleeve (or the shadow
-        # inside one). On a scan, look again for the card body inside it and
-        # keep that only if it lands closer to a real card without losing any
-        # side the first trace had -- a photo's background isn't light platen,
-        # so the sleeve rule doesn't apply there.
-        if bg is None and _oversize(base, shape, ppmm):
+        # "Far enough from white" also takes in the soft grey a flatbed lamp
+        # casts along a card's edges -- measured, it read nearly every card
+        # 0.3-0.6 mm too wide, mostly on two sides, which on a full art (whose
+        # cut edge comes from here) is a couple of points of centering every
+        # time. A sleeve or the shadow inside one does the same, only more.
+        # On a scan, look again for the card body itself and keep it whenever
+        # it lands closer to a real card without losing a side or cutting
+        # into the card -- that last guard is what protects a card whose own
+        # border is light neutral silver, which the body test can't see. A
+        # photo's background isn't light platen, so none of this applies there.
+        #
+        # A bordered card takes its cut edge from its border colour instead,
+        # which never had this problem, so the tighter edge only replaces
+        # `base` outright for a real sleeve (where the ring sampling below
+        # would otherwise land on the sleeve); otherwise it's kept aside for
+        # the no-border return at the end.
+        if bg is None:
             inner = _trace_band(_card_body(rgb), ppmm, lenient)
             kept_sides = all(inner[s]["outer"] is not None
                              for s in SIDES if base[s]["outer"] is not None)
-            if kept_sides and _span_error(inner, shape, ppmm) < _span_error(base, shape, ppmm):
-                base, inside_sleeve = inner, True
+            if (kept_sides and not _undersize(inner, shape, ppmm)
+                    and _span_error(inner, shape, ppmm) < _span_error(base, shape, ppmm)):
+                body = inner
+                if _oversize(base, shape, ppmm):
+                    base, inside_sleeve = inner, True
         rect = _rect_from(base, shape, ppmm)
         if rect is None:
             return {"cut": base, "frame": None, "spread": 999.0, "kind": "unreadable"}
@@ -669,7 +710,7 @@ def trace_card(rgb: np.ndarray, ppmm: float, bg=None, lenient: bool = False,
             best = (score, spread, band, colour)
 
     if best is None:
-        return {"cut": base, "frame": None, "spread": 999.0, "kind": "no-frame",
+        return {"cut": body or base, "frame": None, "spread": 999.0, "kind": "no-frame",
                 "insideSleeve": inside_sleeve}
     # traced["cut"] is what downstream reads for edge position; traced["frame"]
     # is only ever read for its inner line, so trusting the known rect for cut
@@ -677,6 +718,223 @@ def trace_card(rgb: np.ndarray, ppmm: float, bg=None, lenient: bool = False,
     return {"cut": base if known_rect is not None else best[2], "frame": best[2],
             "spread": best[1], "kind": "bordered" if best[1] <= 40.0 else "full-art",
             "colour": best[3], "insideSleeve": inside_sleeve}
+
+
+# Full-art frame finding. Tuned against two TAG-graded cards (Mew ex and
+# Mewtwo ex 30C) and six hand-placed cards; see benchmark.py.
+FA_CHUNK_MM = 4.0          # length of edge averaged into one profile
+FA_REF_MM = (0.5, 1.6)     # depth that is certainly border, in from the cut edge
+FA_SEARCH_MM = (1.3, 4.5)  # depth a full-art frame can sit at
+FA_SIDE_TOL_MM = 0.7       # a side this far from the others' median is art or text
+FA_STEP_MM = 0.25          # half-width of the before/after windows of a step
+FA_MIN_STEP = 3.0          # weakest step a chunk can show the frame with
+FA_CLEAR_STEP = 6.0        # a step this sharp is a clear sighting; weaker ones count partly
+FA_LINE_SHARE = 0.7        # lines this close to the best support compete; the outermost wins
+FA_CHUNK_TOL_MM = 0.25     # a chunk agrees with its side within this
+FA_MIN_AGREEMENT = 0.7     # share of chunks that must show the line to keep a side
+
+
+def _fa_smooth(v: np.ndarray) -> np.ndarray:
+    return np.apply_along_axis(lambda x: np.convolve(x, np.ones(3) / 3.0, "same"), 0, v)
+
+
+def _fa_profiles(rgb: np.ndarray, side: str, cut: dict, ppmm: float):
+    """Chunk profiles inward from one cut edge: (edge offset, centres, feats).
+
+    feats is chunks x depth x 4: mean R, G, B across the chunk, and the
+    luma's standard deviation across it -- the texture.
+    """
+    h, w = rgb.shape[:2]
+    a = rgb.astype(np.float32)
+    lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    vertical = side in ("left", "right")
+    lo = (cut["top"] if vertical else cut["left"]) + 2.5 * ppmm
+    hi = (cut["bottom"] if vertical else cut["right"]) - 2.5 * ppmm
+    step = int(round(FA_CHUNK_MM * ppmm))
+    depth = int(round(FA_SEARCH_MM[1] * ppmm)) + 8
+    o = int(round(cut[side]))
+    if side in ("left", "top"):
+        if o < 0 or o + depth > (w if vertical else h):
+            return o, np.array([]), np.array([])
+    elif o - depth < 0 or o > (w if vertical else h):
+        return o, np.array([]), np.array([])
+    centres, feats = [], []
+    t_max = h if vertical else w
+    for t0 in range(int(max(0, lo)), int(min(t_max, hi)) - step + 1, step):
+        t1 = t0 + step
+        if side == "left":
+            sl, ax, rev = (slice(t0, t1), slice(o, o + depth)), 0, False
+        elif side == "right":
+            sl, ax, rev = (slice(t0, t1), slice(o - depth, o)), 0, True
+        elif side == "top":
+            sl, ax, rev = (slice(o, o + depth), slice(t0, t1)), 1, False
+        else:
+            sl, ax, rev = (slice(o - depth, o), slice(t0, t1)), 1, True
+        block, lb = a[sl], lum[sl]
+        f = np.concatenate([block.mean(axis=ax), lb.std(axis=ax)[:, None]], axis=1)
+        if rev:
+            f = f[::-1]
+        centres.append((t0 + t1) / 2.0)
+        feats.append(f)
+    return o, np.array(centres), np.array(feats)
+
+
+def _fa_norms(prof: np.ndarray, ppmm: float):
+    """Typical value and spread of each feature over the certain-border depth."""
+    r0, r1 = int(FA_REF_MM[0] * ppmm), int(FA_REF_MM[1] * ppmm)
+    ref = prof[r0:r1]
+    m = np.median(ref, axis=0)
+    spread = np.maximum(np.median(np.abs(ref - m), axis=0) * 1.4826, [4.0, 4.0, 4.0, 3.0])
+    return m, spread
+
+
+def _fa_step_scores(prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """How sharp a step each depth in [lo, hi] mm is: (depth indices, scores, half-window).
+
+    A step compares the mean colour and texture just outside a depth with just
+    inside it, in units of the border's own spread, so a jump from silver to
+    black and a quiet change from rough foil to a smooth bar both register.
+    """
+    k = max(2, int(round(FA_STEP_MM * ppmm)))
+    i0, i1 = max(k, int(lo_mm * ppmm)), min(len(prof) - k, int(hi_mm * ppmm))
+    idx = np.arange(i0, i1)
+    if len(idx) == 0:
+        return idx, np.zeros(0), k
+    cs = np.concatenate([np.zeros((1, prof.shape[1])), np.cumsum(prof, axis=0)], axis=0)
+    before = (cs[idx] - cs[idx - k]) / k
+    after = (cs[idx + k] - cs[idx]) / k
+    scores = (np.abs(after[:, :3] - before[:, :3]).sum(axis=1) / spread[:3].sum()
+              + np.abs(after[:, 3] - before[:, 3]) / spread[3])
+    return idx, scores, k
+
+
+def _fa_subpixel(prof: np.ndarray, i: int, k: int) -> float:
+    """Where, near depth i, the profile is halfway from its outside to its inside."""
+    before, after = prof[i - k:i].mean(axis=0), prof[i:i + k].mean(axis=0)
+    span = after - before
+    total = float(np.dot(span, span)) or 1.0
+    vals = [float(np.dot(prof[j] - before, span)) / total for j in range(i - k, i + k)]
+    for jj in range(1, len(vals)):
+        if vals[jj - 1] < 0.5 <= vals[jj]:
+            return float(i - k + jj - 1 + (0.5 - vals[jj - 1]) / (vals[jj] - vals[jj - 1]))
+    return float(i)
+
+
+def _fa_peaks(prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """Every local maximum of the step score in [lo, hi] mm: [(depth px, strength)]."""
+    idx, scores, k = _fa_step_scores(prof, ppmm, lo_mm, hi_mm, spread)
+    out = []
+    for n in range(len(scores)):
+        left = scores[n - 1] if n > 0 else -1.0
+        right = scores[n + 1] if n + 1 < len(scores) else -1.0
+        if scores[n] >= left and scores[n] >= right:
+            out.append((_fa_subpixel(prof, int(idx[n]), k), float(scores[n])))
+    return out
+
+
+def _fa_line_at(depth: float, chunk_peaks: list, tol: float):
+    """The chunks that show an edge at `depth`: (median depth, chunks showing it, support).
+
+    A chunk shows it if any of its own steps (not just its strongest) of at
+    least FA_MIN_STEP sits within `tol`. That's the point: where artwork
+    crosses the border, a chunk has a louder edge deeper in, but the frame
+    is still there in it as a step of its own, and it still counts. Support
+    weighs each chunk by how clear its step is, up to FA_CLEAR_STEP, so the
+    clean stretches of an edge -- the few spots a person lines a guide up
+    on -- count fully and a faint step counts partly.
+    """
+    found = []
+    for peaks in chunk_peaks:
+        near = [(abs(d - depth), d, s) for d, s in peaks if abs(d - depth) <= tol and s >= FA_MIN_STEP]
+        if near:
+            _, d, s = min(near)
+            found.append((d, s))
+    if not found:
+        return None
+    ds = np.array([d for d, _ in found])
+    support = float(np.minimum(1.0, np.array([s for _, s in found]) / FA_CLEAR_STEP).sum())
+    return float(np.median(ds)), len(found), support
+
+
+def _fa_side(feats: np.ndarray, prof: np.ndarray, ppmm: float, lo_mm: float, hi_mm: float, spread):
+    """The frame on one side within [lo, hi] mm: (depth px, share of chunks showing it) or None.
+
+    Each step of the side's median profile is a candidate line. The chunks
+    then vote on each one: a real frame is one straight line, so it shows up
+    at the same depth in nearly every chunk, where an edge in the artwork
+    shows up in only some of them. Two candidates the chunks place at the
+    same depth are one line. Of the lines with close to the best support,
+    the outermost is the frame -- the first real edge in from the cut, not a
+    stronger one inside the art.
+    """
+    tol = FA_CHUNK_TOL_MM * ppmm
+    chunk_peaks = [_fa_peaks(_fa_smooth(f), ppmm, lo_mm, hi_mm, spread) for f in feats]
+    lines = [ln for d, _ in _fa_peaks(prof, ppmm, lo_mm, hi_mm, spread)
+             if (ln := _fa_line_at(d, chunk_peaks, tol)) is not None]
+    kept = []
+    for ln in sorted(lines, key=lambda l: -l[2]):
+        if not any(abs(k[0] - ln[0]) <= tol for k in kept):
+            kept.append(ln)
+    if not kept:
+        return None
+    best = max(l[2] for l in kept)
+    depth, shown, _ = min((l for l in kept if l[2] >= FA_LINE_SHARE * best), key=lambda l: l[0])
+    return depth, shown / len(feats)
+
+
+def full_art_frame(rgb: np.ndarray, cut: dict, ppmm: float) -> dict:
+    """The printed frame of a full-art card, per side: {side: (inset px, agreement)}.
+
+    The colour-band tracer gives up on these: the border is a speckled foil
+    whose single pixels vary as much as the edge itself does. Averaging a few
+    millimetres of edge into one profile cancels the speckle and leaves the
+    frame as a clean step, and texture is measured alongside colour, because
+    some frames open onto a flat black bar barely darker than the border but
+    far smoother.
+
+    Each side is read the way a person places the guide by eye: find the
+    straight line the clear stretches of the edge agree on, and ignore the
+    stretches where the art, the name bar or the attack text crosses it (see
+    _fa_side). A side needs FA_MIN_AGREEMENT of its chunks to show that line,
+    or it is left to a person.
+
+    A full-art border is printed close to the same width all round, so a side
+    landing far from the others' median is art or text, not frame -- that
+    side is searched again only near the others' width.
+    """
+    data = {}
+    for side in SIDES:
+        _, _, feats = _fa_profiles(rgb, side, cut, ppmm)
+        if len(feats) < 4:
+            data[side] = None
+            continue
+        prof = _fa_smooth(np.median(feats, axis=0))
+        data[side] = (feats, prof, _fa_norms(prof, ppmm)[1])
+
+    def read(side, lo_mm, hi_mm):
+        feats, prof, spread = data[side]
+        return _fa_side(feats, prof, ppmm, lo_mm, hi_mm, spread)
+
+    lo, hi = FA_SEARCH_MM
+    first = {s: read(s, lo, hi) if data[s] else None for s in SIDES}
+    ok = {s: r for s, r in first.items() if r is not None and r[1] >= FA_MIN_AGREEMENT}
+
+    out = {}
+    for side in SIDES:
+        if data[side] is None:
+            out[side] = (None, 0.0)
+            continue
+        found = first[side]
+        others = [r[0] for s, r in ok.items() if s != side]
+        if len(others) >= 2:
+            ref = float(np.median(others))
+            if side not in ok or abs(found[0] - ref) > FA_SIDE_TOL_MM * ppmm:
+                found = read(side, max(lo, ref / ppmm - FA_SIDE_TOL_MM), ref / ppmm + FA_SIDE_TOL_MM)
+        if found is None or found[1] < FA_MIN_AGREEMENT:
+            out[side] = (None, 0.0 if found is None else found[1])
+        else:
+            out[side] = found
+    return out
 
 
 def guess_frame(rgb: np.ndarray, rect: tuple[int, int, int, int], ppmm: float) -> dict:
@@ -720,6 +978,12 @@ def guess_frame(rgb: np.ndarray, rect: tuple[int, int, int, int], ppmm: float) -
 
 ORIENT_WORK_WIDTH = 900      # px; text checks run on a downscaled copy
 ORIENT_MIN_MARGIN = 10.0     # score gap between the two readings needed to act
+# A photo comes in the way the person held the card up to the camera, so it
+# starts out upright and only clear evidence should turn it over. Text-rich
+# cards read a gap of ~140 either way; full arts and Japanese cards (square
+# glyphs, no ascenders) read 4-12, which is noise -- a Japanese Mega Rayquaza
+# ex photo was turned upside down on a gap of 12.
+ORIENT_PHOTO_MARGIN = 40.0
 ORIENT_MIN_LINES = 3
 
 
@@ -773,7 +1037,8 @@ def _baseline_score(rgb: np.ndarray, ppmm: float) -> tuple[float, int]:
     return total, used
 
 
-def _upside_down(rgb: np.ndarray, ppmm: float) -> tuple[bool, bool]:
+def _upside_down(rgb: np.ndarray, ppmm: float,
+                 margin: float = ORIENT_MIN_MARGIN) -> tuple[bool, bool]:
     """(card is upside down, whether that's a confident call).
 
     Scores the crop as it is and turned 180 degrees and goes with whichever
@@ -783,7 +1048,7 @@ def _upside_down(rgb: np.ndarray, ppmm: float) -> tuple[bool, bool]:
     """
     as_is, lines = _baseline_score(rgb, ppmm)
     turned, lines_turned = _baseline_score(np.ascontiguousarray(rgb[::-1, ::-1]), ppmm)
-    confident = (abs(turned - as_is) >= ORIENT_MIN_MARGIN
+    confident = (abs(turned - as_is) >= margin
                  and max(lines, lines_turned) >= ORIENT_MIN_LINES)
     return confident and turned > as_is, confident
 
@@ -1007,10 +1272,27 @@ def surface_anomalies(rgb: np.ndarray, inner: dict, ppmm: float) -> list[dict]:
 # the whole job, for one card
 # --------------------------------------------------------------------------
 
+def _turned_sides(sides: dict, quarter_turns: int) -> set[str]:
+    """Where the sides marked true in `sides` end up after quarter_turns
+    counter-clockwise quarter turns (Image.ROTATE_90): top goes to left."""
+    ccw = {"top": "left", "left": "bottom", "bottom": "right", "right": "top"}
+    out = set()
+    for side, hit in sides.items():
+        if hit:
+            for _ in range(quarter_turns % 4):
+                side = ccw[side]
+            out.add(side)
+    return out
+
+
 def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = None,
                    bg=None, lenient: bool = False, extra_depths: tuple = (),
-                   known_rect=None, refine_known_rect: bool = True, progress=None) -> dict:
+                   known_rect=None, refine_known_rect: bool = True, progress=None,
+                   off_sheet: dict | None = None, upright_prior: bool = False) -> dict:
     """Cut edge, frame, and condition checks for a roughly-upright card crop.
+
+    upright_prior: the crop came from a photo, already the right way up unless
+    the printing says otherwise very clearly (ORIENT_PHOTO_MARGIN).
 
     Shared by the scanner path (a crop taken from a sheet, background always
     near-white, lenient always off) and the photo path (a crop produced by
@@ -1018,7 +1300,9 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
     caller sampled, lenient on to see through glare) -- both just hand over
     an image and a scale and get the same tracing back. progress, if given,
     is called with a short label at each real stage, for a caller that wants
-    to show more than an elapsed-time counter.
+    to show more than an elapsed-time counter. off_sheet is the scanner's
+    region["touchesSheet"]: which sides of the crop, before any turning, sit
+    on the edge of the scan.
     """
     def stage(label):
         if progress:
@@ -1037,7 +1321,17 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
     orientation_confirmed = True
     if auto_orient:
         stage("checking which way up the card is")
-        flip, orientation_confirmed = _upside_down(np.asarray(crop), ppmm)
+        # Read on a straightened copy: the check compares where letters sit on
+        # their line, and a card tilted 1.4 degrees drifts ~1 mm along a line
+        # of text -- enough to wash the evidence out completely. A quick tilt
+        # from the card's outline is plenty for this, and a 180 degree turn
+        # doesn't change the tilt, so the real straightening below is unaffected.
+        probe = crop
+        pre_skew, _ = _skew_from(_trace_band(_card_band(np.asarray(crop), bg), ppmm, lenient))
+        if abs(pre_skew) > 0.05:
+            probe = crop.rotate(pre_skew, resample=Image.BILINEAR, fillcolor=(255, 255, 255))
+        flip, orientation_confirmed = _upside_down(
+            np.asarray(probe), ppmm, ORIENT_PHOTO_MARGIN if upright_prior else ORIENT_MIN_MARGIN)
         if flip:
             crop = crop.transpose(Image.ROTATE_180)
             quarter_turns = (quarter_turns + 2) % 4
@@ -1045,6 +1339,14 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
     stage("tracing the cut edge and printed frame")
     arr = np.asarray(crop)
     traced = trace_card(arr, ppmm, bg, lenient, extra_depths, known_rect, refine_known_rect)
+    # Straightening below fills the corners it rotates in with white, which
+    # every later trace reads as platen margin -- enough, on a card running
+    # off the scan, to pass a clipped side as a real edge (a Pikachu 4 mm
+    # past the glass read as merely undersize). So which sides ran off is
+    # decided here, on the untouched crop: clipped in this trace, and on the
+    # scan's own edge, which rules out a tilted corner merely poking past it.
+    ran_off = {s for s in _turned_sides(off_sheet or {}, quarter_turns)
+               if traced["cut"][s].get("clipped")}
     flags: list[str] = []
     if not orientation_confirmed:
         flags.append("orientation-not-confirmed")
@@ -1082,7 +1384,7 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
     def evaluate(fit, side):
         return None if fit is None else fit[0] * anchor(side) + fit[1]
 
-    cut = {s: evaluate(band[s]["outer"], s) for s in SIDES}
+    cut = {s: (None if s in ran_off else evaluate(band[s]["outer"], s)) for s in SIDES}
     nominal = {"x": CARD_SHORT_MM * ppmm, "y": CARD_LONG_MM * ppmm}
 
     # an edge that fell off the platen, or was never found, is rebuilt from
@@ -1171,9 +1473,35 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
                 continue
             frame[side] = pos
             confs.append(max(0.0, min(1.0, fit[3] * (1.0 - min(fit[2] / 6.0, 1.0)))))
+        # A full-art card whose foil the colour band only half-matched: the
+        # sides the band couldn't place straight get the full-art reader
+        # instead of going straight to the rough guess. Bordered cards never
+        # get here, and a side the band did place is left alone.
+        if traced["kind"] == "full-art" and any(frame[s] is None for s in SIDES):
+            for side, (inset, agree) in full_art_frame(arr, cut, ppmm).items():
+                if frame[side] is None and inset is not None and 0.7 <= inset / ppmm <= 6.5:
+                    frame[side] = cut[side] + inset if side in ("left", "top") else cut[side] - inset
+                    confs[SIDES.index(side)] = agree
         result["frameConfidence"] = round(float(np.mean(confs)), 3)
     else:
         frame = {s: None for s in SIDES}
+        # No flat border colour anywhere: try reading a full-art frame from
+        # texture and colour together (see full_art_frame). Sides it can't
+        # confirm stay empty and fall through to the rough guess below.
+        found_fa = full_art_frame(arr, cut, ppmm)
+        agreements = []
+        for side, (inset, agree) in found_fa.items():
+            if inset is None:
+                continue
+            pos = cut[side] + inset if side in ("left", "top") else cut[side] - inset
+            if 0.7 <= inset / ppmm <= 6.5:
+                frame[side] = pos
+                agreements.append(agree)
+        if agreements:
+            result["kind"] = "full-art"
+            if "full-art-frame" not in flags:
+                flags.append("full-art-frame")
+            result["frameConfidence"] = round(float(np.mean(agreements)) * len(agreements) / 4.0, 3)
 
     # Sides the strict tracer couldn't confirm still get a rough starting
     # position where one is findable, so a human is nudging a guide instead of
@@ -1203,7 +1531,8 @@ def _analyse_crop(crop: Image.Image, ppmm: float, quarter_turns: int | None = No
 def analyse_card(sheet: Sheet, region: dict, quarter_turns: int | None = None,
                   progress=None) -> dict:
     crop = sheet.image.crop(tuple(region["cropBox"]))
-    result = _analyse_crop(crop, sheet.px_per_mm, quarter_turns, progress=progress)
+    result = _analyse_crop(crop, sheet.px_per_mm, quarter_turns, progress=progress,
+                           off_sheet=region.get("touchesSheet"))
     result.update({
         "index": region["index"], "box": region["box"],
         "cropBox": region["cropBox"], "dpi": sheet.dpi,

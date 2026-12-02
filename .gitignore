@@ -13,9 +13,20 @@ __pycache__/
 
 # ...except the sample sheet, so a fresh clone has something to open.
 !samples/*.jpg
+# ...and the Cheppy brand images the page loads (icon, favicon, mascot).
+!static/brand/*.png
 
 # Measurements -- and the calibration log that tunes future guesses from
 # them -- are small, diff well, and are worth having on both machines.
 !results/*.csv
 !results/*.json
 !results/*.jsonl
+
+# Inbox and Library thumbnails -- rebuilt on demand.
+.thumbs/
+
+# Server secrets for compose.yaml -- see .env.example.
+.env
+
+# Measuring jobs when the job endpoints are used at home (hosted, they live in BENCH_DATA).
+jobs/

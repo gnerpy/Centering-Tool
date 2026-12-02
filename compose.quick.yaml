@@ -1,0 +1,38 @@
+# A temporary public test link, with no Cloudflare account or domain: a
+# Cloudflare "quick tunnel" gives the bench a random https://*.trycloudflare.com
+# address that lasts until the tunnel container stops. For testing only;
+# compose.cloudflare.yaml is the lasting version on your own domain.
+#   1. Put BENCH_OWNER_KEY in .env (see .env.example).
+#   2. docker compose -f compose.quick.yaml -p cheppy-test up -d --build
+#   3. docker compose -f compose.quick.yaml -p cheppy-test logs cloudflared
+#      and look for the trycloudflare.com address. It changes on every restart.
+#   Stop with: docker compose -f compose.quick.yaml -p cheppy-test down
+services:
+  bench:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BENCH_BEHIND_PROXY: "1"   # trust the tunnel's forwarded address and https
+    volumes:
+      - bench-data:/data
+    cpus: ${BENCH_CPUS:-4}
+    mem_limit: ${BENCH_MEMORY:-4g}
+    memswap_limit: ${BENCH_MEMORY:-4g}
+    pids_limit: 512
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://bench:8787
+    depends_on:
+      - bench
+    cpus: 0.5
+    mem_limit: 256m
+    logging: *logs
+
+volumes:
+  bench-data:

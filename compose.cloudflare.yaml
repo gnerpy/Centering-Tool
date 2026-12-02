@@ -1,0 +1,41 @@
+# The bench behind a Cloudflare Tunnel instead of Caddy: no open ports, and
+# Cloudflare handles HTTPS. Works on a VPS or on a PC at home.
+#   1. In the Cloudflare dashboard (Zero Trust > Networks > Tunnels) create a
+#      tunnel, add a public hostname for your domain with service
+#      http://bench:8787, and copy the tunnel token.
+#   2. Put CLOUDFLARE_TUNNEL_TOKEN and BENCH_OWNER_KEY in .env.
+#   3. docker compose -f compose.cloudflare.yaml up -d --build
+services:
+  bench:
+    build: .
+    restart: unless-stopped
+    env_file: .env              # BENCH_OWNER_KEY, plus any visitor limits you set
+    environment:
+      BENCH_BEHIND_PROXY: "1"   # trust the tunnel's forwarded address and https
+    volumes:
+      - bench-data:/data
+    # Caps on what the bench may take from this machine. It reads them itself:
+    # the worker pool follows the CPUs and the memory budget is 75% of the limit,
+    # so jobs queue instead of the container being killed. Change them in .env.
+    cpus: ${BENCH_CPUS:-4}
+    mem_limit: ${BENCH_MEMORY:-4g}
+    memswap_limit: ${BENCH_MEMORY:-4g}   # same as mem_limit: no swap on top
+    pids_limit: 512
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - bench
+    cpus: 0.5
+    mem_limit: 256m
+    logging: *logs
+
+volumes:
+  bench-data:

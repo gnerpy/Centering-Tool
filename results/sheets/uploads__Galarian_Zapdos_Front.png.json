@@ -1,0 +1,85 @@
+{
+ "sheet": "Galarian_Zapdos_Front.png",
+ "source": "uploads",
+ "updated": "2026-12-01T15:42:49",
+ "dismissed": false,
+ "cardCount": 1,
+ "completeCount": 1,
+ "cards": [
+  {
+   "index": 0,
+   "complete": true,
+   "confirmed": true,
+   "confirmedAt": "2026-12-01T15:42:49",
+   "changed": false,
+   "snapshot": {
+    "g": {
+     "ol": 96.32,
+     "or": 1104,
+     "ot": 95.68,
+     "ob": 1504,
+     "il": 139.03599999999997,
+     "ir": 1066.8939999999996,
+     "it": 137.066,
+     "ib": 1463.7240000000002,
+     "placed": {
+      "l": true,
+      "r": true,
+      "t": true,
+      "b": true
+     }
+    },
+    "guideAngleDeg": 0,
+    "eReader": false,
+    "quarterTurns": 0,
+    "cropSize": [
+     1200,
+     1600
+    ]
+   },
+   "touched": true,
+   "quarterTurns": 0,
+   "skewDeg": 0,
+   "cropSize": [
+    1200,
+    1600
+   ],
+   "pxPerMm": 16,
+   "guideAngleDeg": 0,
+   "eReader": false,
+   "g": {
+    "ol": 96.32,
+    "or": 1104,
+    "ot": 95.68,
+    "ob": 1504,
+    "il": 139.03599999999997,
+    "ir": 1066.8939999999996,
+    "it": 137.066,
+    "ib": 1463.7240000000002,
+    "placed": {
+     "l": true,
+     "r": true,
+     "t": true,
+     "b": true
+    }
+   },
+   "kind": "bordered",
+   "readout": {
+    "card": 1,
+    "label": "Card 1",
+    "eReader": false,
+    "pairing": "left+right / top+bottom",
+    "lr": "53.5/46.5",
+    "tb": "50.7/49.3",
+    "leftMm": 2.67,
+    "rightMm": 2.319,
+    "topMm": 2.587,
+    "bottomMm": 2.517,
+    "worst": 53.5,
+    "ceiling": 10,
+    "confirmed": true,
+    "flags": ""
+   }
+  }
+ ]
+}
